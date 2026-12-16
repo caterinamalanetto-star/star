@@ -92,7 +92,7 @@ export function ring(kind) { /* anello di stato a terra: kind p = pieno, d = chi
 /* ---------- scena ---------- */
 var EASE = function (t) { return 1 - Math.pow(1 - t, 3); };
 export function createStage(host, o) {
-  o = o || {};
+  o = o || {}; var o0 = { ratio: o.ratio, mobileRatio: o.mobileRatio };
   var reduced = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var canvas = document.createElement("canvas"); canvas.className = "lu-canvas"; canvas.tabIndex = 0; canvas.setAttribute("role", "img"); canvas.setAttribute("aria-label", o.label || "Scena 3D della Luna. Trascina per ruotare la vista.");
   host.appendChild(canvas);
@@ -118,10 +118,15 @@ export function createStage(host, o) {
   /* interazione */
   var moved = 0;
   canvas.style.touchAction = "pan-y"; canvas.style.cursor = "grab";
-  canvas.addEventListener("pointerdown", function (e) { drag = { x: e.clientX, y: e.clientY }; moved = 0; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; });
-  canvas.addEventListener("pointermove", function (e) { if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY }; moved += Math.abs(dx) + Math.abs(dy); az -= dx * .006; el = Math.max(.12, Math.min(1.2, el + dy * .004)); idle = 4; });
-  canvas.addEventListener("pointerup", function (e) { drag = null; canvas.style.cursor = "grab"; if (moved < 5 && S.onTap) S.onTap(e); });
-  canvas.addEventListener("keydown", function (e) { var k = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, -.06], ArrowDown: [0, .06] }[e.key]; if (k) { e.preventDefault(); az += k[0]; el = Math.max(.12, Math.min(1.2, el + k[1])); idle = 4; } });
+  var ptrs = {}, pinch = 0;
+  function pdist() { var k = Object.keys(ptrs); if (k.length < 2) return 0; var a = ptrs[k[0]], b = ptrs[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); }
+  S.zoom = function (f) { dist = Math.max(o.minDist || 9, Math.min(o.maxDist || 70, dist * f)); idle = 4; };
+  canvas.addEventListener("wheel", function (e) { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); S.zoom(Math.exp(e.deltaY * .002)); }, { passive: false });
+  canvas.addEventListener("pointerdown", function (e) { ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; pinch = pdist(); drag = { x: e.clientX, y: e.clientY }; moved = 0; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; if (pinch) canvas.style.touchAction = "none"; });
+  canvas.addEventListener("pointercancel", function (e) { delete ptrs[e.pointerId]; drag = null; canvas.style.touchAction = "pan-y"; });
+  canvas.addEventListener("pointermove", function (e) { if (ptrs[e.pointerId]) ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; if (pinch && Object.keys(ptrs).length > 1) { var nd = pdist(); if (nd) { S.zoom(pinch / nd); pinch = nd; moved = 99; } return; } if (!drag) return; var dx = e.clientX - drag.x, dy = e.clientY - drag.y; drag = { x: e.clientX, y: e.clientY }; moved += Math.abs(dx) + Math.abs(dy); az -= dx * .006; el = Math.max(.12, Math.min(1.2, el + dy * .004)); idle = 4; });
+  canvas.addEventListener("pointerup", function (e) { delete ptrs[e.pointerId]; pinch = 0; canvas.style.touchAction = "pan-y"; drag = null; canvas.style.cursor = "grab"; if (moved < 5 && S.onTap) S.onTap(e); });
+  canvas.addEventListener("keydown", function (e) { var k = { ArrowLeft: [-.12, 0], ArrowRight: [.12, 0], ArrowUp: [0, -.06], ArrowDown: [0, .06] }[e.key]; if (e.key === "+" || e.key === "=") { S.zoom(.85); return; } if (e.key === "-") { S.zoom(1.18); return; } if (k) { e.preventDefault(); az += k[0]; el = Math.max(.12, Math.min(1.2, el + k[1])); idle = 4; } });
   /* tween */
   S.tween = function (obj, to, dur, delay) { dur = reduced ? 0 : (dur == null ? .9 : dur); var from = { x: obj.position.x, y: obj.position.y, z: obj.position.z, s: obj.scale.x }; tweens = tweens.filter(function (t) { return t.obj !== obj; }); tweens.push({ obj: obj, from: from, to: to, t: -(reduced ? 0 : delay || 0), dur: dur, done: to.done }); if (!dur && !delay) step(0); };
   function step(dt) { tweens.forEach(function (t) { t.t += dt; if (t.t < 0) return; var k = t.dur ? Math.min(1, t.t / t.dur) : 1, e = EASE(k), o2 = t.obj; ["x", "y", "z"].forEach(function (a) { if (t.to[a] != null) o2.position[a] = t.from[a] + (t.to[a] - t.from[a]) * e; }); if (t.to.s != null) { var s = Math.max(.0001, t.from.s + (t.to.s - t.from.s) * e); o2.scale.set(s, s, s); } if (k >= 1) { t.finished = true; if (t.done) t.done(); } }); tweens = tweens.filter(function (t) { return !t.finished; }); }
@@ -143,6 +148,7 @@ export function createStage(host, o) {
   if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { en[0].isIntersecting ? S.start() : S.stop(); }, { threshold: 0 }).observe(host); else S.start();
   place(); renderer.render(scene, camera);
   S.THREE = THREE; S.scene = scene; S.camera = camera; S.renderer = renderer; S.sun = sun; S.hemi = hemi; S.earthlight = earthlight; S.setSun = setSun; S.canvas = canvas; S.host = host; S.reduced = reduced; S.ground = ground; S.size = size;
+  S.expand = function (on) { o.ratio = on ? .95 : (o0.ratio || .56); o.mobileRatio = on ? 1.35 : (o0.mobileRatio || .92); size(); };
   S.setView = function (a, e, d) { if (a != null) az = a; if (e != null) el = e; if (d != null) dist = d; };
   return S;
 }

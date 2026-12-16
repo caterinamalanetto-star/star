@@ -53,3 +53,6 @@
 .lu-lab.k-p { border-color: #3f8bed; } .lu-lab.k-d { border-color: #9fc9fb; } .lu-lab.k-c { border-color: #fff; border-style: dashed; }
 .lu-hint { position: absolute; right: 8px; bottom: 6px; font: 500 11px var(--sans); color: rgba(255,255,255,.7); pointer-events: none; }
 .lu-ill { font-size: 12px; color: var(--ink-2); margin: 6px 0 0; }
+.lu-zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
+.lu-zoom button { width: 40px; height: 40px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.6); color: #fff; font: 600 20px/1 var(--sans); cursor: pointer; }
+.lu-zoom button:hover { background: rgba(255,255,255,.2); } .lu-zoom button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }

@@ -20,7 +20,8 @@
     <h1 class="r-title">Come nasce una base sulla Luna, passo dopo passo</h1>
     <p class="r-sub">Premi la freccia e guarda arrivare robot, energia e, alla fine, le case. Polo sud lunare, tre fasi della Nasa</p>
   </header>
-  <div class="lu-3d" id="stage"><span class="lu-hint">Trascina per girare intorno alla base</span></div>
+  <div class="lu-3d" id="stage"><span class="lu-hint">Trascina per girare · pizzica o usa + / − per lo zoom</span>
+    <div class="lu-zoom" role="group" aria-label="Zoom e dimensioni"><button id="zin" aria-label="Avvicina">+</button><button id="zout" aria-label="Allontana">−</button><button id="zbig" aria-label="Ingrandisci la scena" aria-pressed="false">⤢</button></div></div>
   <p class="lu-ill">Modello illustrativo, non in scala.</p>
   <div class="lu-ctrl" role="group" aria-label="Scegli la fase">
     <button class="lu-btn" id="prev" aria-label="Fase precedente">← Indietro</button>
@@ -38,7 +39,7 @@
 <script type="module">
 import { createStage, Models } from "../assets/luna3d.js";
 const R = Radar, fmt = R.fmt;
-const S = createStage(document.getElementById("stage"), { label: "Modello 3D del polo sud lunare, dove la base cresce in tre fasi. Trascina per ruotare la vista.", dist: 31, az: .45, el: .62, sunEl: 12 });
+const S = createStage(document.getElementById("stage"), { label: "Modello 3D del polo sud lunare, dove la base cresce in tre fasi. Trascina per ruotare la vista.", minDist: 10, maxDist: 60, dist: 31, az: .45, el: .62, sunEl: 12 });
 const rows = await R.loadCSV("../data/fasi-base.csv").catch(e => { R.fail(document.getElementById("stage"), e); return null; });
 if (rows) {
   const data = rows.map(r => ({ per: r.periodo, l: R.num(r.lanci), a: R.num(r.atterraggi), kg: R.num(r.carico_kg) }));
@@ -49,6 +50,8 @@ if (rows) {
     { h: "Fase 3 · " + data[2].per.toLowerCase() + ": nascono le case", p: "Si riuniscono abitazioni e sistemi essenziali in un avamposto dove gli astronauti possano vivere e lavorare a lungo. Il modulo abitativo italiano è una delle case previste, ma non ha ancora una data di lancio.", n: data[2] }
   ];
   if (S) {
+    d3.select('#zin').on('click',()=>S.zoom(.8)); d3.select('#zout').on('click',()=>S.zoom(1.25));
+    d3.select('#zbig').on('click',function(){const on=this.getAttribute('aria-pressed')!=='true';this.setAttribute('aria-pressed',on);this.textContent=on?'⤡':'⤢';this.setAttribute('aria-label',on?'Riduci la scena':'Ingrandisci la scena');S.expand(on);});
     const mk = (m, x, z, name, how, ph, y) => { const o = S.add(m, x, z, y || 0); S.label(o, name); return { o, how, ph }; };
     const items = [
       mk(Models.lander(), -7, 3, "Lander", "drop", 1), mk(Models.lander(), 6, -2, "Lander", "drop", 1), mk(Models.rover(), -2, 6, "Rover", "drive", 1),
