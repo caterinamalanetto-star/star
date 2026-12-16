@@ -28,6 +28,14 @@ function makeTerrain() {
   var m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 0 })); m.receiveShadow = true; return m;
 }
 
+/* ---------- globo lunare (procedurale) ---------- */
+function moonTexture() { var W = 1024, H = 512, c = document.createElement("canvas"); c.width = W; c.height = H; var x = c.getContext("2d"), img = x.createImageData(W, H);
+  for (var j = 0; j < H; j++) for (var i = 0; i < W; i++) { var v = 90 + fbm(i * .02, j * .02, 5) * 130, o = (j * W + i) * 4; img.data[o] = v; img.data[o + 1] = v * .99; img.data[o + 2] = v * .96; img.data[o + 3] = 255; }
+  x.putImageData(img, 0, 0); var r = rng(11);
+  for (var n = 0; n < 220; n++) { var cx = r() * W, cy = r() * H, rr = 3 + r() * r() * 30, g = x.createRadialGradient(cx, cy, rr * .2, cx, cy, rr); g.addColorStop(0, "rgba(40,40,40,.5)"); g.addColorStop(.85, "rgba(60,60,60,.2)"); g.addColorStop(.94, "rgba(235,235,235,.3)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, rr, 0, 7); x.fill(); }
+  var t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t; }
+var RG = 400;
+
 /* ---------- materiali ---------- */
 var M = {
   white: function () { return new THREE.MeshStandardMaterial({ color: 0xe9ebee, roughness: .45, metalness: .15 }); },
@@ -82,6 +90,29 @@ export var Models = {
   panels: function () { var g = new THREE.Group(); cyl(.08, .1, 1.6, M.steel(), g, 0, .8, 0, 8); var p = box(3.4, .08, 2.2, panelMat(), g, 0, 2, 0); p.rotation.x = -.5; g.userData.label = [0, 3.6, 0]; return g; },
   satellite: function () { var g = new THREE.Group(); box(.9, .7, .7, M.gold(), g, 0, 0, 0); [-1, 1].forEach(function (s) { box(2.4, .04, 1.1, panelMat(), g, s * 1.75, 0, 0); cyl(.03, .03, .6, M.steel(), g, s * .6, 0, 0, 6).rotation.z = Math.PI / 2; }); mesh(new THREE.SphereGeometry(.3, 16, 8, 0, Math.PI * 2, 0, Math.PI / 2), M.white(), g, 0, .35, 0); g.userData.label = [0, 1.4, 0]; return g; }
 };
+Models.capsule = function () { var g = new THREE.Group();
+  cyl(.55, 1.25, 1.5, M.white(), g, 0, 2.3, 0, 40); cyl(1.25, 1.25, .12, M.dark(), g, 0, 1.5, 0, 40);
+  cyl(1.2, 1.2, 1.3, M.gold(), g, 0, .8, 0, 40); cyl(.4, .6, .5, M.dark(), g, 0, .0, 0, 20);
+  [0, 1, 2, 3].forEach(function (i) { var a = i * Math.PI / 2 + Math.PI / 4, p = box(.05, 1.6, .8, panelMat(), g, Math.cos(a) * 2.1, .8, Math.sin(a) * 2.1); p.rotation.y = -a; cyl(.04, .04, .9, M.steel(), g, Math.cos(a) * 1.55, .8, Math.sin(a) * 1.55, 6).rotation.z = Math.PI / 2 * 0; });
+  return g; };
+Models.esm = function () { var g = new THREE.Group();
+  cyl(1.2, 1.2, 1.8, M.gold(), g, 0, 1.2, 0, 40); cyl(.3, .7, .7, M.dark(), g, 0, .0, 0, 20); cyl(1.2, 1.2, .1, M.steel(), g, 0, 2.15, 0, 40);
+  [0, 1, 2, 3].forEach(function (i) { var a = i * Math.PI / 2 + Math.PI / 4; var p = box(.05, 1.5, .9, panelMat(), g, Math.cos(a) * 2.1, 1.2, Math.sin(a) * 2.1); p.rotation.y = -a; });
+  return g; };
+/* icone piccole: ogni modello viene disegnato una volta e restituito come immagine (data URL) */
+export function makeIcons(defs, px) {
+  var out = {}, r;
+  try { r = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); } catch (e) { return null; }
+  px = px || 192; r.setSize(px, px, false); r.setPixelRatio(1); r.setClearColor(0x000000, 0); r.toneMapping = THREE.ACESFilmicToneMapping;
+  var sc = new THREE.Scene(), cam = new THREE.PerspectiveCamera(28, 1, .1, 200);
+  sc.add(new THREE.HemisphereLight(0xdfe8ff, 0x445066, 1.1)); var k = new THREE.DirectionalLight(0xfff2dd, 3.4); k.position.set(4, 6, 5); sc.add(k); var rl = new THREE.DirectionalLight(0x7fa2ff, 1.2); rl.position.set(-5, 2, -4); sc.add(rl);
+  Object.keys(defs).forEach(function (name) { var m = defs[name](); m.rotation.y = -.7; sc.add(m); sc.updateMatrixWorld(true);
+    var b = new THREE.Box3().setFromObject(m), c = b.getCenter(new THREE.Vector3()), sz = b.getSize(new THREE.Vector3()), rad = sz.length() / 2;
+    var dir = new THREE.Vector3(.6, .45, 1).normalize(); cam.position.copy(c).addScaledVector(dir, rad / Math.sin(cam.fov * Math.PI / 360) * .72); cam.lookAt(c);
+    r.render(sc, cam); out[name] = r.domElement.toDataURL("image/png"); sc.remove(m); });
+  r.dispose(); try { r.forceContextLoss(); } catch (e) {} return out;
+}
+
 export function ring(kind) { /* anello di stato a terra: kind p = pieno, d = chiaro, c = tratteggiato */
   var g = new THREE.Group(), col = kind === "p" ? 0x3f8bed : (kind === "d" ? 0x9fc9fb : 0xffffff);
   var mat = new THREE.MeshBasicMaterial({ color: col, side: THREE.DoubleSide, transparent: true, opacity: kind === "c" ? .9 : 1 });
@@ -100,19 +131,22 @@ export function createStage(host, o) {
   try { renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true }); } catch (e) { host.innerHTML = '<p class="r-note">Il modello 3D non funziona su questo dispositivo. Le informazioni qui sotto restano valide.</p>'; return null; }
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap; renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
   var scene = new THREE.Scene(); scene.background = new THREE.Color(0x02030a);
-  var camera = new THREE.PerspectiveCamera(38, 16 / 9, .1, 600);
+  var camera = new THREE.PerspectiveCamera(38, 16 / 9, .3, 6000);
   var hemi = new THREE.HemisphereLight(0x3a4f7a, 0x111111, .35); scene.add(hemi);
   var sun = new THREE.DirectionalLight(0xfff4e0, 3.2); sun.castShadow = true; var sm = window.innerWidth < 520 ? 1024 : 2048; sun.shadow.mapSize.set(sm, sm);
   var sc = sun.shadow.camera; sc.left = -28; sc.right = 28; sc.top = 28; sc.bottom = -28; sc.near = 1; sc.far = 160; sun.shadow.bias = -.0004; sun.shadow.normalBias = .04; scene.add(sun); scene.add(sun.target);
   var earthlight = new THREE.DirectionalLight(0x6f9bff, 0); earthlight.position.set(-30, 25, -20); scene.add(earthlight);
-  var S = {}, az = o.az == null ? .6 : o.az, el = o.el == null ? .38 : o.el, dist = o.dist || 30, tgt = new THREE.Vector3(0, 1.5, 0), tgtW = tgt.clone(), drag = null, frames = [], tweens = [], labels = [], last = 0, run = false, idle = 0, visible = true;
-  if (o.terrain !== false) { scene.add(makeTerrain());
-    var st = new Float32Array(900), r = rng(3); for (var i = 0; i < 300; i++) { var a = r() * Math.PI * 2, b = Math.asin(.12 + r() * .85), d = 300; st[i * 3] = Math.cos(a) * Math.cos(b) * d; st[i * 3 + 1] = Math.sin(b) * d; st[i * 3 + 2] = Math.sin(a) * Math.cos(b) * d; }
+  var S = {}, az = o.az == null ? .6 : o.az, el = o.el == null ? .38 : o.el, dist = o.dist || 30, distT = dist, tgt = new THREE.Vector3(0, 1.5, 0), tgtW = tgt.clone(), drag = null, frames = [], tweens = [], labels = [], last = 0, run = false, idle = 0, visible = true;
+  if (o.terrain !== false) { S.patch = makeTerrain(); scene.add(S.patch);
+    var gl = new THREE.Mesh(new THREE.SphereGeometry(RG, 160, 110), new THREE.MeshStandardMaterial({ map: moonTexture(), roughness: 1 })); gl.position.set(0, -RG - .4, 0); gl.rotation.set(1.25, 1.2, .3); scene.add(gl); S.globe = gl;
+    var pin = new THREE.Group(); var cone = new THREE.Mesh(new THREE.ConeGeometry(1, 3, 16), new THREE.MeshBasicMaterial({ color: 0xf04850 })); cone.rotation.x = Math.PI; cone.position.y = 1.5; pin.add(cone); var pr = new THREE.Mesh(new THREE.TorusGeometry(2, .25, 8, 40), new THREE.MeshBasicMaterial({ color: 0xf04850 })); pr.rotation.x = Math.PI / 2; pr.position.y = .2; pin.add(pr); pin.userData.label = [0, 4, 0]; pin.visible = false; scene.add(pin); S.pin = pin; S.pinLabel = true;
+    var st = new Float32Array(900), r = rng(3); for (var i = 0; i < 300; i++) { var a = r() * Math.PI * 2, b = Math.asin(.12 + r() * .85), d = 3000; st[i * 3] = Math.cos(a) * Math.cos(b) * d; st[i * 3 + 1] = Math.sin(b) * d; st[i * 3 + 2] = Math.sin(a) * Math.cos(b) * d; }
     var sg = new THREE.BufferGeometry(); sg.setAttribute("position", new THREE.BufferAttribute(st, 3)); S.stars = new THREE.Points(sg, new THREE.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false })); scene.add(S.stars);
-    var earth = new THREE.Mesh(new THREE.SphereGeometry(9, 32, 24), new THREE.MeshStandardMaterial({ color: 0x2f64b8, emissive: 0x0b2a66, emissiveIntensity: .8, roughness: .8 })); earth.position.set(-150, 95, -210); scene.add(earth); }
+    var earth = new THREE.Mesh(new THREE.SphereGeometry(90, 32, 24), new THREE.MeshStandardMaterial({ color: 0x2f64b8, emissive: 0x0b2a66, emissiveIntensity: .8, roughness: .8 })); earth.position.set(-1500, 950, -2100); scene.add(earth); }
   function setSun(elev, power, azim) { var e = elev * Math.PI / 180, a = azim == null ? 2.2 : azim; sun.position.set(Math.cos(a) * Math.cos(e) * 80, Math.max(Math.sin(e), -.2) * 80 + 0.01, Math.sin(a) * Math.cos(e) * 80); sun.intensity = power; }
   setSun(o.sunEl == null ? 9 : o.sunEl, 3.2);
-  function place() { var ce = Math.cos(el); camera.position.set(tgt.x + dist * ce * Math.sin(az), tgt.y + dist * Math.sin(el), tgt.z + dist * ce * Math.cos(az)); camera.lookAt(tgt); }
+  var gc = new THREE.Vector3(0, -RG * .9, 0), te = new THREE.Vector3();
+  function place() { var k = smooth(80, 600, dist); te.copy(tgt).lerp(gc, k); var ce = Math.cos(el); camera.position.set(te.x + dist * ce * Math.sin(az), te.y + dist * Math.sin(el), te.z + dist * ce * Math.cos(az)); camera.lookAt(te); }
   function size() { var w = Math.floor(host.getBoundingClientRect().width); if (!w) return; var h = Math.round(w * (w < 520 ? (o.mobileRatio || .92) : (o.ratio || .56))); renderer.setSize(w, h, false); canvas.style.width = w + "px"; canvas.style.height = h + "px"; camera.aspect = w / h; camera.fov = w < 520 ? 52 : 38; camera.updateProjectionMatrix(); if (window.Radar) Radar.scheduleHeight(); }
   size(); new ResizeObserver(size).observe(host);
   /* interazione */
@@ -120,7 +154,8 @@ export function createStage(host, o) {
   canvas.style.touchAction = "pan-y"; canvas.style.cursor = "grab";
   var ptrs = {}, pinch = 0;
   function pdist() { var k = Object.keys(ptrs); if (k.length < 2) return 0; var a = ptrs[k[0]], b = ptrs[k[1]]; return Math.hypot(a.x - b.x, a.y - b.y); }
-  S.zoom = function (f) { dist = Math.max(o.minDist || 9, Math.min(o.maxDist || 70, dist * f)); idle = 4; };
+  S.zoom = function (f) { distT = Math.max(o.minDist || 9, Math.min(o.maxDist || 70, distT * f)); idle = 4; };
+  S.flyTo = function (d) { distT = Math.max(o.minDist || 9, Math.min(o.maxDist || 70, d)); idle = 4; };
   canvas.addEventListener("wheel", function (e) { if (!(e.ctrlKey || e.metaKey)) return; e.preventDefault(); S.zoom(Math.exp(e.deltaY * .002)); }, { passive: false });
   canvas.addEventListener("pointerdown", function (e) { ptrs[e.pointerId] = { x: e.clientX, y: e.clientY }; pinch = pdist(); drag = { x: e.clientX, y: e.clientY }; moved = 0; canvas.setPointerCapture(e.pointerId); canvas.style.cursor = "grabbing"; if (pinch) canvas.style.touchAction = "none"; });
   canvas.addEventListener("pointercancel", function (e) { delete ptrs[e.pointerId]; drag = null; canvas.style.touchAction = "pan-y"; });
@@ -138,11 +173,13 @@ export function createStage(host, o) {
   S.look = function (x, y, z) { tgtW.set(x, y, z); };
   S.label = function (obj, text, kind) { var el2 = document.createElement("div"); el2.className = "lu-lab" + (kind ? " k-" + kind : ""); el2.textContent = text; host.appendChild(el2); labels.push({ obj: obj, el: el2 }); return el2; };
   var v3 = new THREE.Vector3();
-  function updLabels() { var W = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight; labels.forEach(function (l) { var o2 = l.obj; if (!o2.visible || o2.scale.x < .6) { l.el.style.opacity = 0; return; } var off = o2.userData.label || [0, 2, 0]; v3.set(off[0], off[1], off[2]).applyMatrix4(o2.matrixWorld).project(camera); if (v3.z > 1) { l.el.style.opacity = 0; return; } l.el.style.opacity = 1; l.el.style.transform = "translate(" + Math.round((v3.x * .5 + .5) * W) + "px," + Math.round((-v3.y * .5 + .5) * H) + "px) translate(-50%,-100%)"; }); }
+  function updLabels() { var W = renderer.domElement.clientWidth, H = renderer.domElement.clientHeight; labels.forEach(function (l) { var o2 = l.obj; if (!o2.visible || o2.scale.x < .6 || (dist > 120 && l.obj !== S.pin) || (l.obj === S.pin && dist < 140)) { l.el.style.opacity = 0; return; } var off = o2.userData.label || [0, 2, 0]; v3.set(off[0], off[1], off[2]).applyMatrix4(o2.matrixWorld).project(camera); if (v3.z > 1) { l.el.style.opacity = 0; return; } l.el.style.opacity = 1; l.el.style.transform = "translate(" + Math.round((v3.x * .5 + .5) * W) + "px," + Math.round((-v3.y * .5 + .5) * H) + "px) translate(-50%,-100%)"; }); }
   S.onFrame = function (fn) { frames.push(fn); };
   function loop(ts) { if (!run) return; requestAnimationFrame(loop); var dt = Math.min(.05, (ts - last) / 1000 || 0); last = ts; step(dt);
     if (!reduced && !drag) { if (idle > 0) idle -= dt; else az += dt * (o.spin == null ? .05 : o.spin); }
-    tgt.lerp(tgtW, Math.min(1, dt * 3)); place(); frames.forEach(function (f) { f(dt, ts / 1000); }); scene.updateMatrixWorld(); updLabels(); renderer.render(scene, camera); }
+    tgt.lerp(tgtW, Math.min(1, dt * 3)); dist = Math.exp(Math.log(dist) + (Math.log(distT) - Math.log(dist)) * Math.min(1, dt * (reduced ? 60 : 5)));
+    if (S.patch) { S.patch.visible = dist < 260; if (S.pin) { S.pin.visible = dist > 140; var ps = Math.max(1, dist / 170); S.pin.scale.setScalar(ps); } }
+    place(); frames.forEach(function (f) { f(dt, ts / 1000); }); scene.updateMatrixWorld(); updLabels(); renderer.render(scene, camera); }
   S.start = function () { if (run) return; run = true; last = performance.now(); requestAnimationFrame(loop); };
   S.stop = function () { run = false; };
   if ("IntersectionObserver" in window) new IntersectionObserver(function (en) { en[0].isIntersecting ? S.start() : S.stop(); }, { threshold: 0 }).observe(host); else S.start();

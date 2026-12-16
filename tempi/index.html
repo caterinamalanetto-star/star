@@ -12,16 +12,17 @@
 <style></style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <main class="radar">
   <header>
     <h1 class="r-title">Verso la Luna: chi è in calendario e quando</h1>
-    <p class="r-sub">Stati Uniti, Europa e Cina dal 2026 al 2032. Cerchio pieno: già fatto. Cerchio vuoto: in calendario. Tocca un punto per i dettagli</p>
+    <p class="r-sub">Stati Uniti, Europa e Cina dal 2026 al 2032. Cerchio pieno: già fatto. Tratteggiato: in calendario. Tocca un punto per i dettagli</p>
   </header>
 
   <figure class="r-chart" id="ch"><p class="r-chart__head">Le tappe annunciate</p><p class="r-chart__sub">Le date in calendario possono cambiare</p></figure>
-  <div class="r-key"><span><i class="sw" style="background:var(--blue)"></i>Fatto</span><span><i class="sw sw--ring"></i>In calendario</span><span><i class="sw" style="background:var(--red)"></i>Rinviato, senza nuova data</span></div>
+  <div class="r-key"><span><i class="sw sw--ring" style="background:var(--blue-5)"></i>Fatto</span><span><i class="sw sw--ring" style="border-style:dashed"></i>In calendario</span><span><i class="sw sw--ring" style="border-color:var(--red);background:var(--red-5)"></i>Rinviato, senza nuova data</span></div>
   <p class="r-note">Il piano cinese per una base al polo sud (ILRS) prevede le prime strutture entro il 2035, oltre la scala del grafico. Non ci sono cifre ufficiali sui bilanci cinesi e quelli di Stati Uniti ed Europa non sono confrontabili.</p>
 
   <footer class="r-foot">
@@ -30,11 +31,14 @@
   </footer>
 </main>
 
-<script>
+<script type="module">
+import { makeIcons, Models } from "../assets/luna3d.js";
+let IC = null; try { IC = makeIcons({ capsule: () => Models.capsule(), esm: () => Models.esm(), rover: () => Models.rover(true), lander: () => Models.lander(), habitat: () => Models.habitat(), reactor: () => Models.reactor(), satellite: () => Models.satellite(), panels: () => Models.panels(), module2: () => Models.module2(), antenna: () => Models.antenna(true) }, 192); } catch (e) { IC = null; }
 (function(){
   var R=Radar,fmt=R.fmt;
   R.loadCSV("../data/tempi.csv").then(function(rows){
     var d=rows.map(function(r){return{p:r.paese,e:r.evento,x:R.num(r.quando),s:R.num(r.inizio),st:r.stato,t:r.data_testo};});
+    var ICN=["habitat","capsule","capsule","capsule","rover","reactor","satellite","lander","lander","rover"];
     var tip=R.tooltip("#ch");R.dismissOutside(document.querySelector("#ch"),tip.hide);
     R.responsive("#ch",function(W,ph){
       var narrow=R.isNarrow(W),labW=narrow?0:250,row=narrow?46:34,hd=24,top=22;
@@ -56,12 +60,13 @@
         var lab=svg.append("text").attr("class","tick-label").attr("x",narrow?0:labW-12).attr("y",narrow?y-8:y).attr("dy",narrow?0:"0.35em").attr("text-anchor",narrow?"start":"end").text(q.e);
         var cy=narrow?y+6:y;
         if(q.s){ g.append("rect").attr("x",x(q.s)).attr("y",cy-5).attr("width",x(q.x)-x(q.s)).attr("height",10).attr("rx",2).style("fill","var(--bg)").style("stroke","var(--blue)").style("stroke-width",1.5).style("stroke-dasharray","4 3"); }
-        var c=g.append("circle").attr("cx",x(q.x)).attr("cy",cy).attr("r",7).style("stroke-width",2.5);
-        if(q.st==="fatto") c.style("fill","var(--blue)").style("stroke","var(--blue)");
-        else if(q.st==="calendario") c.style("fill","var(--bg)").style("stroke","var(--blue)");
-        else c.style("fill","var(--red)").style("stroke","var(--red)");
-        if(ph==="play") c.attr("r",0).transition().delay(i*60).duration(R.DUR).attr("r",7);
-        g.append("circle").attr("class","hit").attr("cx",x(q.x)).attr("cy",cy).attr("r",18).attr("tabindex",0).attr("aria-label",q.p+": "+q.e+", "+q.t)
+        var c=g.append("circle").attr("cx",x(q.x)).attr("cy",cy).attr("r",17).style("stroke-width",2.5);
+        if(q.st==="fatto") c.style("fill","var(--blue-5)").style("stroke","var(--blue)");
+        else if(q.st==="calendario") c.style("fill","var(--bg)").style("stroke","var(--blue)").style("stroke-dasharray","4 3");
+        else c.style("fill","var(--red-5)").style("stroke","var(--red)");
+        if(ph==="play") c.attr("r",0).transition().delay(i*60).duration(R.DUR).attr("r",17);
+        if(IC) g.append("g").attr("transform","translate("+(x(q.x)-14)+","+(cy-14)+")").style("pointer-events","none").append("g").attr("class","bob").style("animation-delay",(i*.3)+"s").append("image").attr("href",IC[ICN[i]]).attr("width",28).attr("height",28).attr("aria-hidden","true").style("opacity",q.st==="calendario"?.8:1);
+        g.append("circle").attr("class","hit").attr("cx",x(q.x)).attr("cy",cy).attr("r",19).attr("tabindex",0).attr("aria-label",q.p+": "+q.e+", "+q.t)
           .on("pointerenter pointerdown",function(e){var p=d3.pointer(e,document.querySelector("#ch"));tip.show(R.tipHTML({title:q.p+" · "+q.e,value:q.t,note:q.st==="fatto"?"Già avvenuto":(q.st==="calendario"?"In calendario":"Nessuna nuova data")}),p[0],p[1]);}).on("pointerleave",tip.hide)
           .on("focus",function(){var b=this.getBoundingClientRect(),h=document.querySelector("#ch").getBoundingClientRect();tip.show(R.tipHTML({title:q.p+" · "+q.e,value:q.t}),b.x-h.x,b.y-h.y);}).on("blur",tip.hide);
       });

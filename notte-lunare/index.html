@@ -18,13 +18,33 @@
 <main class="radar">
   <header>
     <h1 class="r-title">Una notte lunare dura quasi quindici giorni</h1>
-    <p class="r-sub">Trascina il cursore e guarda cosa succede senza Sole. Il reattore della Nasa deve resistere ad almeno 354 ore di buio</p>
+    <p class="r-sub">Trascina la lancetta dell'orologio e guarda cosa succede senza Sole. Il reattore della Nasa deve resistere ad almeno 354 ore di buio</p>
   </header>
   <div class="lu-3d" id="stage"><span class="lu-hint">Trascina per girare intorno</span></div>
   <p class="lu-ill">Modello illustrativo, non in scala. Il movimento del Sole è semplificato.</p>
-  <div style="margin-top:10px"><label for="rng" class="r-chart__head" style="display:block">Ore di buio trascorse</label>
-  <input id="rng" class="lu-range" type="range" min="0" max="354" step="1" value="0" aria-describedby="lbl">
-  <div id="lbl" class="r-chart__sub" aria-live="polite"></div></div>
+  <div class="clk-wrap">
+    <svg id="dial" class="clk" viewBox="0 0 200 200" role="slider" tabindex="0" aria-label="Orologio della notte lunare: trascina la lancetta" aria-valuemin="0" aria-valuemax="354" aria-valuenow="0">
+      <title>Orologio della notte lunare</title>
+      <circle cx="100" cy="100" r="92" class="c-face"/>
+      <circle cx="100" cy="100" r="80" fill="none" class="c-track"/>
+      <path id="arc" fill="none" class="c-arc"/>
+      <g id="ticks"></g>
+      <g id="hand"><line x1="100" y1="100" x2="100" y2="34" class="c-hand"/><circle cx="100" cy="30" r="7" class="c-knob"/></g>
+      <circle cx="100" cy="100" r="5" class="c-hub"/>
+      <text x="100" y="128" text-anchor="middle" class="c-day" id="c-day"></text>
+      <text x="100" y="146" text-anchor="middle" class="c-hr" id="c-hr"></text>
+    </svg>
+    <div class="clk-side">
+      <div class="r-chart__head">Ore di buio trascorse</div>
+      <div id="lbl" class="r-chart__sub" aria-live="polite"></div>
+      <div class="lu-ctrl" style="justify-content:flex-start">
+        <button class="lu-btn" id="m1" aria-label="Un giorno indietro">−1 giorno</button>
+        <button class="lu-btn lu-btn--main" id="play" aria-label="Avvia l'orologio">▶ Scorri</button>
+        <button class="lu-btn" id="p1" aria-label="Un giorno avanti">+1 giorno</button>
+      </div>
+      <p class="r-note" style="margin-top:8px">Trascina la lancetta: un giro intero sono le 354 ore di buio.</p>
+    </div>
+  </div>
   <div class="lu-card"><h2 id="h"></h2><p id="p"></p></div>
   <p class="r-note">Il reattore indicato è il requisito della Nasa per il progetto LR-1: 20 kilowatt elettrici, almeno cinque anni senza manutenzione, almeno 354 ore di buio, meno di 15 tonnellate. È una gara in corso: il reattore non esiste ancora.</p>
 
@@ -38,7 +58,7 @@
 import { createStage, Models, THREE } from "../assets/luna3d.js";
 const R = Radar, fmt = R.fmt, MAX = 354;
 const S = createStage(document.getElementById("stage"), { label: "Modello 3D di pannelli solari e reattore sulla Luna di notte. Trascina per ruotare la vista.", dist: 22, az: .5, el: .35, sunEl: 8, spin: .03 });
-const rng = document.getElementById("rng");
+const H0 = { v: 0 };
 let glow = null, light = null, panelMesh = [];
 if (S) {
   const pans = [Models.panels(), Models.panels()], reactor = Models.reactor();
@@ -50,7 +70,7 @@ if (S) {
   window.__S = S;
 }
 function upd() {
-  const h = +rng.value, d = h / 24;
+  const h = H0.v, d = h / 24;
   const e = h < 24 ? 8 - 14 * (h / 24) : (h > MAX - 24 ? -6 + 14 * ((h - (MAX - 24)) / 24) : -6);
   if (S) {
     const p = Math.max(0, Math.min(1, (e + 1) / 5)) * 3.2;
@@ -66,8 +86,29 @@ function upd() {
   else if (h < MAX - 24) { H = "Giorno " + fmt(Math.floor(d) + 1) + " di notte"; P = "Il reattore continua a dare energia. La Nasa chiede che regga almeno 354 ore di buio, cioè circa 15 giorni."; }
   else if (h < MAX) { H = "Sta per tornare la luce"; P = "La notte è quasi finita, il reattore però deve funzionare per anni, non solo per una notte."; }
   else { H = "Alba: 354 ore dopo"; P = "È la durata minima di buio che il reattore deve affrontare. Poi il ciclo ricomincia."; }
-  d3.select("#h").text(H); d3.select("#p").text(P); rng.setAttribute("aria-valuetext", fmt(h) + " ore, " + fmt(d, 1) + " giorni"); R.scheduleHeight();
+  d3.select("#h").text(H); d3.select("#p").text(P);  R.scheduleHeight();
 }
-rng.addEventListener("input", upd); upd();
+const dial = document.getElementById("dial"), pt = (a, r) => [100 + r * Math.sin(a), 100 - r * Math.cos(a)];
+for (let k = 0; k * 24 <= MAX; k++) { const a = k * 24 / MAX * 2 * Math.PI, p1 = pt(a, 80), p2 = pt(a, 88); d3.select("#ticks").append("line").attr("x1", p1[0]).attr("y1", p1[1]).attr("x2", p2[0]).attr("y2", p2[1]).attr("class", "c-tick"); }
+function draw() {
+  const a = H0.v / MAX * 2 * Math.PI, e = pt(a, 80);
+  d3.select("#hand").attr("transform", "rotate(" + (a * 180 / Math.PI) + " 100 100)");
+  d3.select("#arc").attr("d", a < .001 ? "" : "M100 20 A80 80 0 " + (a > Math.PI ? 1 : 0) + " 1 " + e[0] + " " + e[1]);
+  d3.select("#c-day").text("Giorno " + fmt(Math.min(15, Math.floor(H0.v / 24) + 1)));
+  d3.select("#c-hr").text("ora " + fmt(Math.round(H0.v % 24)) + " del giorno");
+  dial.setAttribute("aria-valuenow", Math.round(H0.v)); dial.setAttribute("aria-valuetext", fmt(Math.round(H0.v)) + " ore, " + fmt(H0.v / 24, 1) + " giorni");
+}
+function setH(v) { H0.v = Math.max(0, Math.min(MAX, v)); draw(); upd(); }
+let dragging = false;
+function fromPointer(e) { const r = dial.getBoundingClientRect(), x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2); let a = Math.atan2(x, -y); if (a < 0) a += 2 * Math.PI; let v = a / (2 * Math.PI) * MAX; if (Math.abs(v - H0.v) > MAX / 2) v = H0.v > MAX / 2 ? MAX : 0; setH(v); }
+dial.addEventListener("pointerdown", e => { dragging = true; stopPlay(); dial.setPointerCapture(e.pointerId); fromPointer(e); });
+dial.addEventListener("pointermove", e => { if (dragging) fromPointer(e); });
+dial.addEventListener("pointerup", () => { dragging = false; });
+dial.addEventListener("keydown", e => { const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1, PageUp: 24, PageDown: -24 }[e.key]; if (k) { e.preventDefault(); stopPlay(); setH(H0.v + k); } });
+d3.select("#m1").on("click", () => { stopPlay(); setH(H0.v - 24); }); d3.select("#p1").on("click", () => { stopPlay(); setH(H0.v + 24); });
+let timer = null;
+function stopPlay() { if (timer) { clearInterval(timer); timer = null; d3.select("#play").text("▶ Scorri").attr("aria-label", "Avvia l'orologio"); } }
+d3.select("#play").on("click", () => { if (timer) { stopPlay(); return; } if (H0.v >= MAX) H0.v = 0; d3.select("#play").text("❚❚ Pausa").attr("aria-label", "Ferma l'orologio"); timer = setInterval(() => { setH(H0.v + 3); if (H0.v >= MAX) stopPlay(); }, 50); });
+draw(); upd();
 </script>
 </body></html>

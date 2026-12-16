@@ -12,6 +12,7 @@
 <style></style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <main class="radar">
@@ -30,7 +31,9 @@
   </footer>
 </main>
 
-<script>
+<script type="module">
+import { makeIcons, Models } from "../assets/luna3d.js";
+let IC = null; try { IC = makeIcons({ capsule: () => Models.capsule(), esm: () => Models.esm(), rover: () => Models.rover(true), lander: () => Models.lander(), habitat: () => Models.habitat(), reactor: () => Models.reactor(), satellite: () => Models.satellite(), panels: () => Models.panels(), module2: () => Models.module2(), antenna: () => Models.antenna(true) }, 192); } catch (e) { IC = null; }
 (function(){
   var R=Radar,fmt=R.fmt,rows;
   var cols=["var(--blue-2)","var(--blue-3)","var(--blue-4)"], txt=["#fff","#fff","var(--blue-1)"];
@@ -48,10 +51,12 @@
       var sc=d3.scaleLinear().domain([0,tot]).range([0,W]),acc=0;
       var g=svg.selectAll("g").data(rows).join("g").attr("class","blk").attr("tabindex",0).attr("role","button").attr("aria-label",function(q){return q.v+", "+q.m+" milioni";}).style("cursor","pointer")
         .on("click",function(e,q){sel(rows.indexOf(q));}).on("keydown",function(e,q){if(e.key==="Enter"||e.key===" "){e.preventDefault();sel(rows.indexOf(q));}});
-      if(narrow){ var y=0; g.each(function(q,i){var hh=sc(q.m)*0+ (q.m/tot)*220+18; d3.select(this).attr("transform","translate(0,"+y+")"); d3.select(this).append("rect").attr("width",W).attr("height",hh-3).style("fill",cols[i]).attr("rx",2); d3.select(this).append("text").attr("x",12).attr("y",24).style("fill",txt[i]).style("font-weight",700).style("font-size","22px").text(fmt(q.m)); var tt=d3.select(this).append("text").attr("x",12).attr("y",40).style("fill",txt[i]).style("font-size","12px").text(q.v); R.wrap(tt,W-24,1.25); y+=hh;});}
+      if(narrow){ var y=0; g.each(function(q,i){var hh=sc(q.m)*0+ (q.m/tot)*220+18; d3.select(this).attr("transform","translate(0,"+y+")"); d3.select(this).append("rect").attr("width",W).attr("height",hh-3).style("fill",cols[i]).attr("rx",2); if(IC)d3.select(this).append("g").attr("transform","translate("+(W-66)+",6)").append("g").attr("class","bob").style("animation-delay",(i*.5)+"s").append("image").attr("href",IC[["capsule","rover","esm"][i]]).attr("width",56).attr("height",56).attr("aria-hidden","true");
+ d3.select(this).append("text").attr("x",12).attr("y",24).style("fill",txt[i]).style("font-weight",700).style("font-size","22px").text(fmt(q.m)); var tt=d3.select(this).append("text").attr("x",12).attr("y",40).style("fill",txt[i]).style("font-size","12px").text(q.v); R.wrap(tt,W-96,1.25); y+=hh;});}
       else g.each(function(q,i){var w=sc(q.m),x=sc(acc);acc+=q.m; var G=d3.select(this).attr("transform","translate("+x+",0)");
         G.append("rect").attr("width",w-3).attr("height",H).style("fill",cols[i]).attr("rx",2);
         G.append("text").attr("x",12).attr("y",34).style("fill",txt[i]).style("font-weight",700).style("font-size","28px").text(fmt(q.m));
+        if(IC)G.append("g").attr("transform","translate("+(w-74)+",8)").append("g").attr("class","bob").style("animation-delay",(i*.5)+"s").append("image").attr("href",IC[["capsule","rover","esm"][i]]).attr("width",58).attr("height",58).attr("aria-hidden","true");
         var t=G.append("text").attr("x",12).attr("y",56).style("fill",txt[i]).style("font-size","12px").text(q.v); R.wrap(t,w-30,1.3);});
       sel(cur);
       svg.selectAll(".blk").on("click.c",function(e,q){cur=rows.indexOf(q);});

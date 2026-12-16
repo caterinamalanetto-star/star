@@ -12,6 +12,7 @@
 <style></style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <main class="radar">
@@ -31,7 +32,9 @@
   </footer>
 </main>
 
-<script>
+<script type="module">
+import { makeIcons, Models } from "../assets/luna3d.js";
+let IC = null; try { IC = makeIcons({ capsule: () => Models.capsule(), esm: () => Models.esm(), rover: () => Models.rover(true), lander: () => Models.lander(), habitat: () => Models.habitat(), reactor: () => Models.reactor(), satellite: () => Models.satellite(), panels: () => Models.panels(), module2: () => Models.module2(), antenna: () => Models.antenna(true) }, 192); } catch (e) { IC = null; }
 (function(){
   var R=Radar,fmt=R.fmt;
   R.loadCSV("../data/bilancio-nasa.csv").then(function(rows){
@@ -41,7 +44,7 @@
     d3.select("#bl").text("la richiesta 2027 rispetto al 2026: "+fmt(Math.abs(pc),0)+"% in meno ("+fmt(last.v,1)+" contro "+fmt(prev.v,1)+")");
     var tip=R.tooltip("#ch");R.dismissOutside(document.querySelector("#ch"),tip.hide);
     R.responsive("#ch",function(W,ph){
-      var H=250,m={t:26,r:8,b:40,l:8},w=W-m.l-m.r,h=H-m.t-m.b;
+      var H=322,m={t:92,r:8,b:40,l:8},w=W-m.l-m.r,h=H-m.t-m.b;
       d3.select("#ch").select("svg").remove();
       var svg=d3.select("#ch").insert("svg",".r-tip").attr("width",W).attr("height",H).attr("role","img").attr("aria-label","Fondi Nasa: "+d.map(function(x){return x.y+" "+fmt(x.v,1)+" miliardi";}).join(", ")+". Il 2027 è una richiesta.");
       svg.append("title").text("Bilancio Nasa 2025-2027, miliardi di dollari");
@@ -51,6 +54,7 @@
       var bars=g.selectAll("path").data(d).join("path").attr("class","mark").style("fill",function(q){return q.t==="richiesta"?"url(#ha)":"var(--grey-3)";}).style("stroke",function(q){return q.t==="richiesta"?"var(--red)":"none";}).style("stroke-width",1.5);
       R.enter(bars,ph,function(s){s.attr("d",function(q){return R.barPathV(x(q.y),h,x.bandwidth(),0,2);});},function(s){s.attr("d",function(q){return R.barPathV(x(q.y),y(q.v),x.bandwidth(),h-y(q.v),2);});});
       var lab=g.selectAll(".vl").data(d).join("text").attr("class","vl").attr("x",function(q){return x(q.y)+x.bandwidth()/2;}).attr("y",function(q){return y(q.v)-6;}).attr("text-anchor","middle").style("font-weight",700).style("font-size","15px").style("fill",function(q){return q.t==="richiesta"?"var(--red)":"var(--ink)";}).text(function(q){return fmt(q.v,1);});
+      if(IC){ g.selectAll(".ic").data(d).join("g").attr("class","ic").attr("transform",function(q){return "translate("+(x(q.y)+x.bandwidth()/2-30)+","+(y(q.v)-6-20-60)+")";}).append("g").attr("class","bob").style("animation-delay",function(q,i){return (i*.5)+"s";}).append("image").attr("href",IC.capsule).attr("width",60).attr("height",60).style("opacity",function(q){return q.t==="richiesta"?.45:1;}).attr("aria-hidden","true"); }
       g.selectAll(".xl").data(d).join("text").attr("class","tick-label").attr("x",function(q){return x(q.y)+x.bandwidth()/2;}).attr("y",h+18).attr("text-anchor","middle").text(function(q){return q.y;});
       g.selectAll(".xs").data(d).join("text").attr("class","tick-label").attr("x",function(q){return x(q.y)+x.bandwidth()/2;}).attr("y",h+33).attr("text-anchor","middle").style("font-size","11px").text(function(q){return q.t==="richiesta"?"richiesta":"";});
       g.selectAll(".hit").data(d).join("rect").attr("class","hit").attr("x",function(q){return x(q.y);}).attr("y",0).attr("width",x.bandwidth()).attr("height",h)

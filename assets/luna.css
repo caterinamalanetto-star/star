@@ -54,5 +54,24 @@
 .lu-hint { position: absolute; right: 8px; bottom: 6px; font: 500 11px var(--sans); color: rgba(255,255,255,.7); pointer-events: none; }
 .lu-ill { font-size: 12px; color: var(--ink-2); margin: 6px 0 0; }
 .lu-zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
-.lu-zoom button { width: 40px; height: 40px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.6); color: #fff; font: 600 20px/1 var(--sans); cursor: pointer; }
+.lu-zoom button { font-size: 18px; width: 40px; height: 40px; border-radius: 8px; border: 1px solid rgba(255,255,255,.35); background: rgba(0,0,0,.6); color: #fff; font: 600 20px/1 var(--sans); cursor: pointer; }
 .lu-zoom button:hover { background: rgba(255,255,255,.2); } .lu-zoom button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+
+.clk-wrap { display: flex; flex-wrap: wrap; gap: 8px 24px; align-items: center; margin: 14px 0 0; }
+.clk { width: 200px; height: 200px; flex: none; touch-action: none; cursor: grab; user-select: none; -webkit-user-select: none; }
+.clk:focus-visible { outline: 2px solid var(--blue); outline-offset: 4px; border-radius: 50%; }
+.clk-side { flex: 1 1 220px; min-width: 0; }
+.c-face { fill: var(--bg); stroke: var(--ink-2); stroke-width: 2; }
+.c-track { stroke: var(--grey-5); stroke-width: 10; }
+.c-arc { stroke: var(--blue); stroke-width: 10; stroke-linecap: butt; }
+.c-tick { stroke: var(--ink-2); stroke-width: 1.5; }
+.c-hand { stroke: var(--ink); stroke-width: 3; stroke-linecap: round; }
+.c-knob { fill: var(--blue); stroke: var(--bg); stroke-width: 2; }
+.c-hub { fill: var(--ink); }
+.c-day { font: 700 15px var(--sans); fill: var(--ink); } .c-hr { font: 500 11px var(--sans); fill: var(--ink-2); }
+.c-day, .c-hr { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+
+@keyframes lubob { from { transform: translateY(0); } to { transform: translateY(-5px); } }
+.bob { animation: lubob 2.4s ease-in-out infinite alternate; }
+.bobi { animation: lubob 2.4s ease-in-out infinite alternate; float: right; margin: 0 0 6px 10px; }
+@media (prefers-reduced-motion: reduce) { .bob, .bobi { animation: none; } }

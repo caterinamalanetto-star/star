@@ -15,6 +15,7 @@
 .ok{color:var(--blue)}.ko{color:var(--red)}.res b{font-size:44px;letter-spacing:-.03em}</style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <main class="radar">
@@ -31,7 +32,9 @@
   </footer>
 </main>
 
-<script>
+<script type="module">
+import { makeIcons, Models } from "../assets/luna3d.js";
+let IC = null; try { IC = makeIcons({ capsule: () => Models.capsule(), esm: () => Models.esm(), rover: () => Models.rover(true), lander: () => Models.lander(), habitat: () => Models.habitat(), reactor: () => Models.reactor(), satellite: () => Models.satellite(), panels: () => Models.panels(), module2: () => Models.module2(), antenna: () => Models.antenna(true) }, 192); } catch (e) { IC = null; }
 (function(){
   var R=Radar,Q=[
    {q:"Sulla Luna esiste già una casa per gli astronauti.",a:false,e:"Il modulo abitativo italiano è per ora un accordo firmato: non c'è una data di lancio né un costo."},
@@ -44,6 +47,7 @@
   function ask(){
     box.html("");
     box.append("div").attr("class","n").text("Domanda "+(i+1)+" di "+Q.length);
+    if(IC)box.append("img").attr("class","bobi").attr("src",IC[["habitat","panels","module2","antenna","reactor","capsule"][i]]).attr("width",60).attr("height",60).attr("alt","");
     box.append("h2").text(Q[i].q);
     var r=box.append("div").attr("class","row");
     [[true,"Vero"],[false,"Falso"]].forEach(function(o){r.append("button").attr("class","lu-btn").text(o[1]).on("click",function(){answer(o[0]);});});
