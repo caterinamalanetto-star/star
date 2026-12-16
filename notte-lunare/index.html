@@ -12,6 +12,7 @@
 <style></style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <main class="radar">
@@ -19,33 +20,9 @@
     <h1 class="r-title">Una notte lunare dura quasi quindici giorni</h1>
     <p class="r-sub">Trascina il cursore e guarda cosa succede senza Sole. Il reattore della Nasa deve resistere ad almeno 354 ore di buio</p>
   </header>
-
-  <figure class="lu-stage">
-    <svg viewBox="0 0 600 300" role="img" aria-labelledby="t-n">
-      <title id="t-n">La superficie lunare con Sole, pannelli solari e un reattore, durante una notte di 354 ore</title>
-      <rect id="sky" class="s-sky" x="0" y="0" width="600" height="300"/>
-      <g id="stars" style="opacity:0"></g>
-      <circle id="sun" class="s-sun" cx="90" cy="120" r="26" style="fill:var(--grey-3)"/>
-      <path class="s-surface" d="M0 230 Q300 215 600 230 V300 H0 Z"/>
-      <!-- pannelli -->
-      <g transform="translate(120,0)">
-        <path class="s-line" d="M0 222 V196 M-26 196 H26"/>
-        <rect id="panel" class="s-blue-l" x="-34" y="170" width="68" height="26" rx="2"/>
-        <text x="0" y="256" text-anchor="middle" font-size="13" font-weight="600">Pannelli solari</text>
-        <text id="p-val" x="0" y="272" text-anchor="middle" class="q"></text>
-      </g>
-      <!-- reattore -->
-      <g transform="translate(430,0)">
-        <circle id="glow" cx="0" cy="190" r="48" style="fill:var(--red);opacity:0"/>
-        <rect class="s-body-l" x="-30" y="176" width="60" height="46" rx="4"/>
-        <circle class="s-ring" cx="0" cy="199" r="11"/>
-        <text x="0" y="256" text-anchor="middle" font-size="13" font-weight="600">Reattore (LR-1)</text>
-        <text id="r-val" x="0" y="272" text-anchor="middle" class="q"></text>
-      </g>
-      <text class="q" x="300" y="292" text-anchor="middle">Disegno illustrativo, non in scala</text>
-    </svg>
-  </figure>
-  <div style="margin-top:6px"><label for="rng" class="r-chart__head" style="display:block">Ore di buio trascorse</label>
+  <div class="lu-3d" id="stage"><span class="lu-hint">Trascina per girare intorno</span></div>
+  <p class="lu-ill">Modello illustrativo, non in scala. Il movimento del Sole è semplificato.</p>
+  <div style="margin-top:10px"><label for="rng" class="r-chart__head" style="display:block">Ore di buio trascorse</label>
   <input id="rng" class="lu-range" type="range" min="0" max="354" step="1" value="0" aria-describedby="lbl">
   <div id="lbl" class="r-chart__sub" aria-live="polite"></div></div>
   <div class="lu-card"><h2 id="h"></h2><p id="p"></p></div>
@@ -55,33 +32,42 @@
     <span>Fonte: Nasa, bozza del bando per il reattore lunare LR-1</span>
     <span>Elaborazione Radar – QN</span>
   </footer>
-</main>
 
-<script>
-(function(){
-  var R=Radar, fmt=R.fmt, MAX=354;
-  var st=d3.select("#stars");d3.range(34).forEach(function(i){st.append("circle").attr("class","s-star").attr("cx",(i*97%580)+10).attr("cy",(i*53%150)+8).attr("r",i%5===0?1.8:1);});
-  var rng=document.getElementById("rng"), sun=d3.select("#sun"), sky=d3.select("#sky");
-  function upd(){
-    var h=+rng.value, d=h/24;
-    // Sole: tramonta nelle prime ore, risorge alla fine (disegno illustrativo)
-    var k = h<24 ? h/24 : (h>MAX-24 ? (MAX-h)/24 : 1);
-    sun.attr("cy",120+k*150).style("opacity",1-Math.min(1,k*1.15));
-    d3.select("#stars").style("opacity",Math.min(1,k));
-    var night = k>0.5;
-    d3.select("#panel").style("fill",night?"var(--grey-5)":"var(--blue-5)").style("stroke",night?"var(--grey-3)":"var(--blue)");
-    d3.select("#p-val").text(night?"spenti":"al lavoro");
-    d3.select("#r-val").text("20 kWe, sempre acceso");
-    d3.select("#glow").style("opacity",night?0.22:0.08);
-    d3.select("#lbl").text("Ora "+fmt(h)+" di "+MAX+" · circa "+fmt(d,1)+" giorni di buio");
-    var H,P;
-    if(h<=0){H="Il Sole sta per tramontare";P="Sulla Luna giorno e notte durano ciascuno circa due settimane. Per ora i pannelli lavorano.";}
-    else if(h<MAX-24&&h<24){H="Cala il buio";P="I pannelli solari smettono di produrre. Da qui alla prossima alba bisogna contare su un'altra fonte di energia.";}
-    else if(h<MAX-24){H="Giorno "+fmt(Math.floor(d)+1)+" di notte";P="Il reattore continua a dare energia. La Nasa chiede che regga almeno 354 ore di buio, cioè circa 15 giorni.";}
-    else if(h<MAX){H="Sta per tornare la luce";P="La notte è quasi finita, il reattore però deve funzionare per anni, non solo per una notte.";}
-    else {H="Alba: 354 ore dopo";P="È la durata minima di buio che il reattore deve affrontare. Poi il ciclo ricomincia.";}
-    d3.select("#h").text(H); d3.select("#p").text(P); rng.setAttribute("aria-valuetext",fmt(h)+" ore, "+fmt(d,1)+" giorni"); R.scheduleHeight();
+</main>
+<script type="module">
+import { createStage, Models, THREE } from "../assets/luna3d.js";
+const R = Radar, fmt = R.fmt, MAX = 354;
+const S = createStage(document.getElementById("stage"), { label: "Modello 3D di pannelli solari e reattore sulla Luna di notte. Trascina per ruotare la vista.", dist: 22, az: .5, el: .35, sunEl: 8, spin: .03 });
+const rng = document.getElementById("rng");
+let glow = null, light = null, panelMesh = [];
+if (S) {
+  const pans = [Models.panels(), Models.panels()], reactor = Models.reactor();
+  S.add(pans[0], -6, 2); S.add(pans[1], -6, -4); S.add(reactor, 5, -1);
+  [pans[0], pans[1], reactor].forEach(o => { o.visible = true; });
+  S.label(pans[0], "Pannelli solari"); S.label(reactor, "Reattore (LR-1)");
+  glow = reactor.userData.glow; light = new THREE.PointLight(0xff8a4a, 0, 30, 1.6); light.position.set(5, 2.4, -1); S.scene.add(light);
+  S.look(0, 2, -1);
+  window.__S = S;
+}
+function upd() {
+  const h = +rng.value, d = h / 24;
+  const e = h < 24 ? 8 - 14 * (h / 24) : (h > MAX - 24 ? -6 + 14 * ((h - (MAX - 24)) / 24) : -6);
+  if (S) {
+    const p = Math.max(0, Math.min(1, (e + 1) / 5)) * 3.2;
+    S.setSun(Math.max(e, 0.5), p);
+    S.earthlight.intensity = p < .2 ? .9 : 0; S.hemi.intensity = p < .2 ? .5 : .35;
+    glow.material.emissiveIntensity = p < .2 ? 3.2 : 1.2; light.intensity = p < .2 ? 22 : 6;
   }
-  rng.addEventListener("input",upd); upd();
-})();
-</script></body></html>
+  const night = e < 0;
+  d3.select("#lbl").text("Ora " + fmt(h) + " di " + MAX + " · circa " + fmt(d, 1) + " giorni di buio");
+  let H, P;
+  if (h <= 0) { H = "Il Sole sta per tramontare"; P = "Sulla Luna giorno e notte durano ciascuno circa due settimane. Per ora i pannelli lavorano."; }
+  else if (h < 24) { H = "Cala il buio"; P = "I pannelli solari smettono di produrre. Da qui alla prossima alba bisogna contare su un'altra fonte di energia."; }
+  else if (h < MAX - 24) { H = "Giorno " + fmt(Math.floor(d) + 1) + " di notte"; P = "Il reattore continua a dare energia. La Nasa chiede che regga almeno 354 ore di buio, cioè circa 15 giorni."; }
+  else if (h < MAX) { H = "Sta per tornare la luce"; P = "La notte è quasi finita, il reattore però deve funzionare per anni, non solo per una notte."; }
+  else { H = "Alba: 354 ore dopo"; P = "È la durata minima di buio che il reattore deve affrontare. Poi il ciclo ricomincia."; }
+  d3.select("#h").text(H); d3.select("#p").text(P); rng.setAttribute("aria-valuetext", fmt(h) + " ore, " + fmt(d, 1) + " giorni"); R.scheduleHeight();
+}
+rng.addEventListener("input", upd); upd();
+</script>
+</body></html>

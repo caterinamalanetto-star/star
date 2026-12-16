@@ -10,66 +10,92 @@
 <link rel="stylesheet" href="../assets/radar.css">
 <link rel="stylesheet" href="../assets/luna.css">
 <style>
-.ph{width:180px;margin:0 auto;border:2px solid var(--ink-2);border-radius:26px;padding:18px 14px 16px;text-align:center;background:var(--bg)}
-.ph b{display:block;font-size:20px;margin-bottom:4px}.ph small{display:block;color:var(--ink-2);min-height:3.2em;font-size:12px;line-height:1.35}
-.ph .call{margin-top:12px;width:100%;background:#2e9e5b;border-color:#2e9e5b;color:#fff}
-.ph .call:hover:not([disabled]){background:#1f7a43;border-color:#1f7a43}</style>
+.phw{perspective:900px;display:flex;justify-content:center;margin:22px 0 6px}
+.nk{width:196px;padding:22px 16px 20px;border-radius:30px 30px 44px 44px;background:linear-gradient(145deg,#4d5866 0%,#2a313a 45%,#1b2027 100%);box-shadow:inset 0 2px 2px rgba(255,255,255,.35),inset 0 -6px 10px rgba(0,0,0,.5),0 18px 30px rgba(0,0,0,.35),0 2px 0 #0e1014;transform:rotateY(-12deg) rotateX(6deg);transition:transform .25s;transform-style:preserve-3d;font-family:var(--sans);color:#fff}
+.nk:hover,.nk:focus-within{transform:rotateY(0) rotateX(0)}
+.nk .spk{width:54px;height:5px;border-radius:3px;margin:0 auto 12px;background:#0b0d10;box-shadow:inset 0 1px 2px #000,0 1px 0 rgba(255,255,255,.12)}
+.nk .scr{border-radius:8px;padding:10px 10px 9px;min-height:124px;background:linear-gradient(160deg,#b8cf9a,#8fa874);box-shadow:inset 0 3px 8px rgba(0,0,0,.45),0 1px 0 rgba(255,255,255,.18);color:#1d2a14;font:700 13px/1.25 "Courier New",monospace;text-shadow:0 0 1px rgba(29,42,20,.4);display:flex;flex-direction:column;justify-content:space-between}
+.nk .bar{display:flex;justify-content:space-between;font-size:10px}
+.nk .bars i{display:inline-block;width:4px;margin-right:1px;background:#1d2a14;vertical-align:bottom}
+.nk .txt{text-align:center;font-size:14px}
+.nk .sub{font-size:10px;font-weight:400;min-height:26px;line-height:1.2}
+.nk .keys{display:grid;grid-template-columns:1fr 1.2fr 1fr;gap:8px;margin:14px 0 0}
+.nk button{border:0;border-radius:14px;height:34px;font:600 14px var(--sans);color:#e6ebf0;background:linear-gradient(#5b6674,#363e49);box-shadow:inset 0 1px 1px rgba(255,255,255,.35),0 3px 0 #11151a,0 4px 6px rgba(0,0,0,.4);cursor:default}
+.nk button.act{cursor:pointer}.nk button.act:active{transform:translateY(2px);box-shadow:inset 0 1px 1px rgba(255,255,255,.3),0 1px 0 #11151a}
+.nk .go{background:linear-gradient(#3fbf76,#1f7a43)}.nk .end{background:linear-gradient(#e0574a,#9b2a21)}
+.nk .nav{height:34px;border-radius:17px}
+.nk .num{font-size:12px}
+.nk button:focus-visible{outline:2px solid #fff;outline-offset:2px}
+.mchips{margin-top:8px}</style>
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="../assets/radar.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js"}}</script>
 </head>
 <body>
 <main class="radar">
   <header>
     <h1 class="r-title">Si può già telefonare dalla Luna?</h1>
-    <p class="r-sub">Premi il tasto verde. Poi guarda i cinque satelliti che l'Europa vuole mettere in orbita attorno alla Luna</p>
+    <p class="r-sub">Premi il tasto verde del telefono. Poi guarda i cinque satelliti che l'Europa vuole mettere in orbita attorno alla Luna</p>
   </header>
-
-  <div class="ph" aria-live="polite"><b id="who">Casa</b><small id="st">Rete Nokia sulla Luna, missione IM-2</small><button class="lu-btn call" id="call">Chiama ☎</button></div>
-  <div class="lu-card"><h2 id="h">Che cosa è successo davvero</h2><p id="p">La rete Nokia si è accesa sulla Luna e ha trasmesso dati. La prima chiamata, però, non è stata fatta: dopo l'atterraggio la missione ha avuto problemi di alimentazione.</p></div>
-  <figure class="lu-stage">
-    <p class="r-chart__head">Moonlight: la rete di satelliti dell'Esa</p>
-    <p class="r-chart__sub">Tocca un satellite. Disegno illustrativo: orbite e distanze non sono in scala</p>
-    <svg viewBox="0 0 600 300" role="img" aria-labelledby="t-m"><title id="t-m">La Luna con cinque satelliti Moonlight attorno: uno per le comunicazioni e quattro per la posizione</title>
-      <rect class="s-sky" width="600" height="300"/><g id="stars"></g>
-      <ellipse cx="300" cy="150" rx="150" ry="52" fill="none" class="s-line" style="stroke-dasharray:3 4"/>
-      <ellipse cx="300" cy="150" rx="105" ry="105" fill="none" class="s-line" style="stroke-dasharray:3 4;opacity:.5"/>
-      <circle class="s-surface" cx="300" cy="150" r="46"/>
-      <g id="sats"></g>
-      <text class="q" x="300" y="292" text-anchor="middle">Un satellite per le comunicazioni, quattro per la posizione</text>
-    </svg>
-    <p class="r-note" id="sn">Precisione di posizione fino a 3 metri. Per ora non c'è una data di inizio del servizio.</p>
-  </figure>
+  <div class="phw"><div class="nk" id="phone" aria-label="Telefono cellulare d'epoca, modello illustrativo">
+    <div class="spk"></div>
+    <div class="scr" aria-live="polite"><div class="bar"><span class="bars"><i style="height:4px"></i><i style="height:7px"></i><i style="height:10px"></i></span><span>12:00</span></div><div class="txt" id="who">Casa</div><div class="sub" id="st">Rete Nokia sulla Luna, missione IM-2</div></div>
+    <div class="keys"><button class="end" tabindex="-1" aria-hidden="true">✕</button><button class="nav" tabindex="-1" aria-hidden="true">▲▼</button><button class="go act" id="call" aria-label="Chiama casa">☎</button>
+    <button class="num" tabindex="-1" aria-hidden="true">1</button><button class="num" tabindex="-1" aria-hidden="true">2</button><button class="num" tabindex="-1" aria-hidden="true">3</button><button class="num" tabindex="-1" aria-hidden="true">4</button><button class="num" tabindex="-1" aria-hidden="true">5</button><button class="num" tabindex="-1" aria-hidden="true">6</button><button class="num" tabindex="-1" aria-hidden="true">7</button><button class="num" tabindex="-1" aria-hidden="true">8</button><button class="num" tabindex="-1" aria-hidden="true">9</button><button class="num" tabindex="-1" aria-hidden="true">*</button><button class="num" tabindex="-1" aria-hidden="true">0</button><button class="num" tabindex="-1" aria-hidden="true">#</button></div>
+  </div></div>
+  <p class="lu-ill" style="text-align:center">Telefono generico d'epoca, solo illustrativo. Premi il tasto verde.</p>
+  <div class="lu-card"><h2>Che cosa è successo davvero</h2><p id="p">La rete Nokia si è accesa sulla Luna e ha trasmesso dati. La prima chiamata, però, non è stata fatta: dopo l'atterraggio la missione ha avuto problemi di alimentazione.</p></div>
+  <p class="r-chart__head" style="margin-top:26px">Moonlight: la rete di satelliti dell'Esa</p>
+  <p class="r-chart__sub">Tocca un satellite o scegli dall'elenco. Orbite e distanze non sono in scala</p>
+  <div class="lu-3d" id="stage"><span class="lu-hint">Trascina per girare intorno alla Luna</span></div>
+  <div class="lu-chips mchips" id="chips" role="group" aria-label="Satelliti Moonlight"></div>
+  <p class="r-note" id="sn">Un satellite per le comunicazioni, quattro per la posizione. Precisione fino a 3 metri; per ora non c'è una data di inizio del servizio.</p>
 
   <footer class="r-foot">
     <span>Fonte: Nokia e Intuitive Machines (IM-2); Esa, programma Moonlight</span>
     <span>Elaborazione Radar – QN</span>
   </footer>
-</main>
 
-<script>
-(function(){
-  var R=Radar; var st=d3.select("#stars");d3.range(34).forEach(function(i){st.append("circle").attr("class","s-star").attr("cx",(i*97%580)+10).attr("cy",(i*53%150)+8).attr("r",i%5===0?1.8:1);});
-  var b=d3.select("#call");
-  b.on("click",function(){
-    var s=d3.select("#st"); b.property("disabled",true); s.text("Chiamata in corso…"); d3.select("#who").text("Chiamo casa…");
-    setTimeout(function(){ d3.select("#who").text("Nessuna chiamata"); s.text("La prima chiamata non è stata fatta (problemi di alimentazione dopo l'atterraggio)."); b.property("disabled",false).text("Riprova ☎"); R.scheduleHeight(); }, R.reduced?0:1600);
+</main>
+<script type="module">
+import { THREE, Models, createStage } from "../assets/luna3d.js";
+const R = Radar;
+document.getElementById("call").addEventListener("click", function () {
+  const b = this; b.disabled = true; d3.select("#st").text("Chiamata in corso…"); d3.select("#who").text("Chiamo casa");
+  setTimeout(() => { d3.select("#who").text("Chiamata non effettuata"); d3.select("#st").text("Problemi di alimentazione dopo l'atterraggio."); b.disabled = false; R.scheduleHeight(); }, R.reduced ? 0 : 1800);
+});
+const S = createStage(document.getElementById("stage"), { terrain: false, label: "Modello 3D della Luna con i cinque satelliti Moonlight in orbita: uno per le comunicazioni e quattro per la posizione. Trascina per ruotare la vista.", dist: 25, az: .3, el: .35, spin: .04, ratio: .62, mobileRatio: 1 });
+if (S) {
+  S.scene.background = new THREE.Color(0x02030a);
+  S.setSun(25, 3.4, 1.2); S.hemi.intensity = .12;
+  // texture della Luna (procedurale)
+  const c = document.createElement("canvas"); c.width = 1024; c.height = 512; const x = c.getContext("2d");
+  const img = x.createImageData(1024, 512); let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const f = (px, py) => { let s = 0, a = .5, k = 1; for (let i = 0; i < 5; i++) { s += a * (Math.sin(px * .031 * k + Math.sin(py * .027 * k) * 2) * .5 + .5) * (Math.cos(py * .041 * k + px * .013 * k) * .5 + .5); k *= 2; a *= .5; } return s; };
+  for (let j = 0; j < 512; j++) for (let i = 0; i < 1024; i++) { const v = 95 + f(i, j) * 120; const o = (j * 1024 + i) * 4; img.data[o] = v; img.data[o + 1] = v * .99; img.data[o + 2] = v * .96; img.data[o + 3] = 255; }
+  x.putImageData(img, 0, 0);
+  for (let n = 0; n < 160; n++) { const cx = rnd() * 1024, cy = rnd() * 512, r = 3 + rnd() * rnd() * 34; const g = x.createRadialGradient(cx, cy, r * .2, cx, cy, r); g.addColorStop(0, "rgba(40,40,40,.55)"); g.addColorStop(.8, "rgba(60,60,60,.25)"); g.addColorStop(.92, "rgba(235,235,235,.35)"); g.addColorStop(1, "rgba(0,0,0,0)"); x.fillStyle = g; x.beginPath(); x.arc(cx, cy, r, 0, 7); x.fill(); }
+  const tex = new THREE.CanvasTexture(c); tex.colorSpace = THREE.SRGBColorSpace;
+  const moon = new THREE.Mesh(new THREE.SphereGeometry(5, 96, 64), new THREE.MeshStandardMaterial({ map: tex, bumpMap: tex, bumpScale: 4, roughness: 1 })); moon.castShadow = true; S.scene.add(moon);
+  const defs = [
+    { n: "Comunicazioni", t: "fa da ponte tra la Luna e la Terra.", r: 9.5, inc: .5, ph: 0, sp: .22, k: "c" },
+    { n: "Posizione 1", t: "indica a un veicolo dove si trova.", r: 7.6, inc: 1.0, ph: 0, sp: .3, k: "p" },
+    { n: "Posizione 2", t: "indica a un veicolo dove si trova.", r: 7.6, inc: 1.0, ph: 1.57, sp: .3, k: "p" },
+    { n: "Posizione 3", t: "indica a un veicolo dove si trova.", r: 7.6, inc: 1.0, ph: 3.14, sp: .3, k: "p" },
+    { n: "Posizione 4", t: "indica a un veicolo dove si trova.", r: 7.6, inc: 1.0, ph: 4.71, sp: .3, k: "p" }
+  ];
+  const chips = d3.select("#chips"), meshes = [];
+  const pick = d => { d3.select("#sn").text(d.n + ": " + d.t + " Precisione fino a 3 metri; per ora non c'è una data di inizio del servizio."); chips.selectAll("button").attr("aria-pressed", (q) => q === d ? "true" : "false"); defs.forEach(q => q.o.scale.setScalar(q === d ? 1.9 : 1.3)); R.scheduleHeight(); };
+  defs.forEach(d => {
+    const o = Models.satellite(); o.scale.setScalar(1.3); o.visible = true; S.scene.add(o); d.o = o; o.userData.label = [0, 1.6, 0]; S.label(o, d.n, d.k === "c" ? "d" : "p"); meshes.push(o);
+    if (d.k === "c") o.traverse(m => { if (m.material && m.material.color && m.material.color.getHex() === 0xd4a73c) { m.material = m.material.clone(); m.material.emissive = new THREE.Color(0xff3b2a); m.material.emissiveIntensity = .6; } });
+    chips.append("button").datum(d).attr("class", "lu-chip").attr("aria-pressed", "false").text(d.n).on("click", () => pick(d));
+    if (d.k !== "c") { const orb = new THREE.Mesh(new THREE.TorusGeometry(d.r, .02, 6, 120), new THREE.MeshBasicMaterial({ color: 0x4a82f2, transparent: true, opacity: .35 })); orb.rotation.x = Math.PI / 2 + d.inc; if (d.ph === 0) S.scene.add(orb); }
+    else { const orb = new THREE.Mesh(new THREE.TorusGeometry(d.r, .02, 6, 120), new THREE.MeshBasicMaterial({ color: 0xf04850, transparent: true, opacity: .4 })); orb.rotation.x = Math.PI / 2 + d.inc; S.scene.add(orb); }
   });
-  var sats=[{n:"Comunicazioni",a:-20,r:150,t:"Il satellite per le comunicazioni fa da ponte tra la Luna e la Terra.",c:"s-red"},
-    {n:"Posizione 1",a:60,r:105,t:"Fa parte dei quattro satelliti che indicano a un veicolo dove si trova.",c:"s-blue"},
-    {n:"Posizione 2",a:140,r:105,t:"Fa parte dei quattro satelliti che indicano a un veicolo dove si trova.",c:"s-blue"},
-    {n:"Posizione 3",a:220,r:105,t:"Fa parte dei quattro satelliti che indicano a un veicolo dove si trova.",c:"s-blue"},
-    {n:"Posizione 4",a:300,r:105,t:"Fa parte dei quattro satelliti che indicano a un veicolo dove si trova.",c:"s-blue"}];
-  var g=d3.select("#sats");
-  sats.forEach(function(s,i){
-    var rad=s.a*Math.PI/180, x=300+s.r*Math.cos(rad)*(i? 1:1), y=150+(i?s.r:52)*Math.sin(rad);
-    var n=g.append("g").attr("transform","translate("+x+","+y+")").attr("tabindex",0).attr("role","button").attr("aria-label",s.n).style("cursor","pointer");
-    n.append("rect").attr("class",s.c).attr("x",-7).attr("y",-5).attr("width",14).attr("height",10);
-    n.append("rect").attr("class",s.c).attr("x",-22).attr("y",-2).attr("width",12).attr("height",4);
-    n.append("rect").attr("class",s.c).attr("x",10).attr("y",-2).attr("width",12).attr("height",4);
-    n.append("circle").attr("r",24).style("fill","transparent");
-    n.append("text").attr("y",24).attr("text-anchor","middle").attr("font-size",11).attr("font-weight",600).text(s.n);
-    function pick(){ d3.select("#sn").text(s.n+": "+s.t+" Precisione fino a 3 metri; nessuna data di inizio del servizio."); }
-    n.on("click",pick).on("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick();}});
-  });
-})();
-</script></body></html>
+  S.onFrame((dt, t) => { moon.rotation.y += dt * .02; defs.forEach(d => { const a = d.ph + t * d.sp; const p = new THREE.Vector3(Math.cos(a) * d.r, 0, Math.sin(a) * d.r); p.applyAxisAngle(new THREE.Vector3(1, 0, 0), d.inc); d.o.position.copy(p); d.o.lookAt(0, 0, 0); }); });
+  S.onTap = e => { const r = S.canvas.getBoundingClientRect(), v = new THREE.Vector2((e.clientX - r.left) / r.width * 2 - 1, -(e.clientY - r.top) / r.height * 2 + 1), rc = new THREE.Raycaster(); rc.setFromCamera(v, S.camera); const h = rc.intersectObjects(meshes, true)[0]; if (h) { const d = defs.find(q => { let o = h.object; while (o) { if (o === q.o) return true; o = o.parent; } return false; }); if (d) pick(d); } };
+  S.start(); window.__S = S;
+}
+</script>
+</body></html>
