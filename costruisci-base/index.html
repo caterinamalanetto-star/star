@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Costruisci la tua base lunare – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/luna.css">
+<style>
+.lu-chip i.k-p{background:var(--blue)} .lu-chip i.k-d{background:var(--blue-4)} .lu-chip i.k-c{background:none;border:2px dashed var(--ink-2)}
+.lu-state{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px;border:1px solid var(--ink-2);margin-bottom:6px}</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Costruisci la tua base lunare</h1>
+    <p class="r-sub">Tocca un elemento per metterlo sul polo sud. Per ciascuno c'è scritto a che punto siamo</p>
+  </header>
+
+  <figure class="lu-stage">
+    <svg viewBox="0 0 600 300" role="img" aria-labelledby="t-b">
+      <title id="t-b">Il polo sud lunare, dove si possono mettere gli elementi della base</title>
+      <defs><pattern id="hatch" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style="fill:var(--bg)"/><rect width="2.4" height="6" style="fill:var(--blue-4)"/></pattern></defs>
+      <rect class="s-sky" width="600" height="300"/><g id="stars"></g>
+      <circle class="s-surface" cx="300" cy="760" r="560"/>
+      <g id="slots"></g>
+      <text class="q" x="300" y="292" text-anchor="middle">Disegno illustrativo, non in scala</text>
+    </svg>
+  </figure>
+  <div class="lu-chips" id="chips" role="group" aria-label="Elementi della base"></div>
+  <div class="r-key"><span><i class="sw" style="background:var(--blue)"></i>Già provato</span><span><i class="sw sw--hatch"></i>In sviluppo</span><span><i class="sw sw--ring"></i>Solo sulla carta</span></div>
+  <div class="lu-card" aria-live="polite"><h2 id="h">Che cosa serve per vivere sulla Luna?</h2><p id="p">Una casa non basta. Aggiungi gli altri pezzi e controlla quali esistono già.</p></div>
+  <div class="lu-nums"><div><b id="cnt">0 di 7</b><span>elementi messi sulla base</span></div></div>
+
+  <footer class="r-foot">
+    <span>Fonte: Nasa e Asi, Moon Base; Esa, Moonlight, Argonaut e LuGRE; Nokia e Intuitive Machines (missione IM-2); bando Nasa LR-1</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var R=Radar;
+  var st=d3.select("#stars");d3.range(34).forEach(function(i){st.append("circle").attr("class","s-star").attr("cx",(i*97%580)+10).attr("cy",(i*53%150)+8).attr("r",i%5===0?1.8:1);});
+  var items=[
+   {k:"casa",n:"Casa italiana",s:"c",x:70,y:0,t:"Modulo abitativo multiuso: astronauti fino a 30 giorni.",d:"Accordo Nasa-Asi firmato l'8 dicembre. Nessuna data di lancio e nessun costo indicati."},
+   {k:"reattore",n:"Reattore",s:"c",x:165,y:0,t:"20 kWe, almeno 5 anni senza manutenzione, per le notti lunari.",d:"Gara in corso: offerte entro il 21 dicembre 2026. Il bando chiede un reattore pronto al lancio entro il 2030."},
+   {k:"rover",n:"Veicolo pressurizzato",s:"c",x:265,y:0,t:"Rover giapponese per missioni fino a 28 giorni (fase 2).",d:"Previsto dal piano della Nasa. Resta sulla carta."},
+   {k:"argonaut",n:"Lander Argonaut",s:"d",x:395,y:0,t:"Lander europeo per carichi fino a 1.500 kg.",d:"In sviluppo con Esa e Italia. Il primo lancio è previsto su un Ariane 6, fine 2030."},
+   {k:"moonlight",n:"Satelliti Moonlight",s:"d",x:500,y:60,t:"Cinque satelliti: uno per le comunicazioni, quattro per la posizione.",d:"Esa: precisione fino a 3 metri. Nessuna data di inizio del servizio."},
+   {k:"posizione",n:"Posizione Galileo e GPS",s:"p",x:515,y:0,t:"Il ricevitore LuGRE ha agganciato 2 satelliti Galileo e 2 GPS dalla Luna.",d:"Provato su Blue Ghost. Un nuovo test è previsto con la missione IM-3."},
+   {k:"rete",n:"Rete telefonica",s:"p",x:330,y:150,t:"Rete Nokia accesa sulla Luna con la missione IM-2.",d:"Ha trasmesso dati, ma la prima chiamata non è stata fatta per problemi di alimentazione dopo l'atterraggio."}
+  ];
+  var lab={p:"Già provato",d:"In sviluppo",c:"Solo sulla carta"};
+  function glyph(g,it){
+    var cls=it.s==="p"?"s-blue-l":(it.s==="d"?"s-hatch":"s-ring");
+    if(it.k==="casa") g.append("path").attr("class",cls).attr("d","M-28 0 a28 28 0 0 1 56 0 z");
+    else if(it.k==="reattore") {g.append("rect").attr("class",cls).attr("x",-18).attr("y",-30).attr("width",36).attr("height",30).attr("rx",3);}
+    else if(it.k==="rover"){g.append("rect").attr("class",cls).attr("x",-24).attr("y",-18).attr("width",48).attr("height",16).attr("rx",4);g.append("circle").attr("class","s-ink").attr("cx",-14).attr("cy",-2).attr("r",5);g.append("circle").attr("class","s-ink").attr("cx",14).attr("cy",-2).attr("r",5);}
+    else if(it.k==="argonaut"){g.append("path").attr("class",cls).attr("d","M-14 -34 h28 l8 34 h-44 z");}
+    else if(it.k==="moonlight"){g.append("rect").attr("class",cls).attr("x",-10).attr("y",-8).attr("width",20).attr("height",14);g.append("rect").attr("class",cls).attr("x",-34).attr("y",-4).attr("width",20).attr("height",6);g.append("rect").attr("class",cls).attr("x",14).attr("y",-4).attr("width",20).attr("height",6);}
+    else if(it.k==="posizione"){g.append("circle").attr("class",cls).attr("cx",0).attr("cy",-14).attr("r",14);g.append("path").attr("class","s-line").attr("d","M0 0 V-14 M-8 -14 H8");}
+    else {g.append("path").attr("class","s-line").attr("d","M0 0 V-40 M-10 -40 H10");g.append("circle").attr("class",it.s==="p"?"s-blue":"s-ring").attr("cx",0).attr("cy",-42).attr("r",5);}
+    g.append("text").attr("y",it.k==="moonlight"?22:16).attr("text-anchor","middle").attr("font-size",11).attr("font-weight",600).text(it.n);
+  }
+  var on={}, chips=d3.select("#chips");
+  var layer=d3.select("#slots");
+  items.forEach(function(it){
+    var b=chips.append("button").attr("class","lu-chip").attr("aria-pressed","false").on("click",function(){toggle(it);});
+    b.append("i").attr("class","k-"+it.s); b.append("span").text(it.n); it.btn=b;
+    if(it.y===0) it.y=760-Math.sqrt(560*560-(it.x-300)*(it.x-300))-6;
+    it.g=layer.append("g").attr("transform","translate("+it.x+","+it.y+")").style("opacity",0).style("pointer-events","none");
+    glyph(it.g,it);
+  });
+  function toggle(it){
+    on[it.k]=!on[it.k];
+    it.btn.attr("aria-pressed",on[it.k]);
+    it.g.transition().duration(R.reduced?0:500).style("opacity",on[it.k]?1:0);
+    var n=Object.keys(on).filter(function(k){return on[k];}).length;
+    d3.select("#cnt").text(n+" di "+items.length);
+    if(on[it.k]){
+      d3.select("#h").text(it.n+" · "+lab[it.s]);
+      d3.select("#p").html("<span class=lu-state>"+lab[it.s]+"</span><br>"+it.t+" "+it.d);
+    } else { d3.select("#h").text("Che cosa serve per vivere sulla Luna?"); d3.select("#p").text("Una casa non basta. Aggiungi gli altri pezzi e controlla quali esistono già."); }
+    R.scheduleHeight();
+  }
+})();
+</script></body></html>

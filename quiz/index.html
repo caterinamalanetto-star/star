@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sei pronto a vivere sulla Luna? – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/luna.css">
+<style>
+.qz{margin-top:20px}.qz .n{font-size:12px;color:var(--ink-2);font-weight:600}.qz h2{font:700 20px/1.25 var(--sans);margin:4px 0 14px}
+.qz .row{display:flex;gap:10px}.qz .row .lu-btn{flex:1}
+.ok{color:var(--blue)}.ko{color:var(--red)}.res b{font-size:44px;letter-spacing:-.03em}</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Sei pronto a vivere sulla Luna?</h1>
+    <p class="r-sub">Sei domande, vero o falso. Alla fine scopri il punteggio</p>
+  </header>
+
+  <section class="qz" id="qz" aria-live="polite"></section>
+
+  <footer class="r-foot">
+    <span>Fonte: Nasa e Asi, Moon Base e bozza del bando LR-1; Nokia; bilancio Nasa per il 2027</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var R=Radar,Q=[
+   {q:"Sulla Luna esiste già una casa per gli astronauti.",a:false,e:"Il modulo abitativo italiano è per ora un accordo firmato: non c'è una data di lancio né un costo."},
+   {q:"Una notte lunare dura circa due settimane.",a:true,e:"Per questo servono fonti di energia che non dipendano dal Sole: la Nasa chiede un reattore capace di reggere almeno 354 ore di buio."},
+   {q:"Il modulo abitativo italiano potrà ospitare astronauti fino a 30 giorni.",a:true,e:"Sarà un ambiente chiuso, la Nasa lo integrerà, lo lancerà e lo consegnerà sulla superficie."},
+   {q:"Dalla Luna è già stata fatta la prima telefonata con la rete cellulare Nokia.",a:false,e:"La rete si è accesa e ha trasmesso dati, ma la chiamata non è stata fatta per problemi di alimentazione."},
+   {q:"Il reattore richiesto dalla Nasa deve funzionare almeno cinque anni senza manutenzione.",a:true,e:"Deve dare 20 kilowatt elettrici e pesare meno di 15 tonnellate."},
+   {q:"Per il 2027 la Nasa ha ottenuto più soldi dell'anno prima.",a:false,e:"La richiesta per il 2027 è di 18,8 miliardi di dollari, contro i 24,4 del 2026: circa il 23% in meno. E resta una proposta."}
+  ],i=0,score=0,box=d3.select("#qz");
+  function ask(){
+    box.html("");
+    box.append("div").attr("class","n").text("Domanda "+(i+1)+" di "+Q.length);
+    box.append("h2").text(Q[i].q);
+    var r=box.append("div").attr("class","row");
+    [[true,"Vero"],[false,"Falso"]].forEach(function(o){r.append("button").attr("class","lu-btn").text(o[1]).on("click",function(){answer(o[0]);});});
+    R.scheduleHeight();
+  }
+  function answer(v){
+    var ok=v===Q[i].a; if(ok)score++;
+    box.html("");
+    box.append("div").attr("class","n").text("Domanda "+(i+1)+" di "+Q.length);
+    box.append("h2").attr("class",ok?"ok":"ko").text(ok?"Giusto!":"Sbagliato");
+    box.append("p").text("Era "+(Q[i].a?"vero":"falso")+". "+Q[i].e).style("font-size","14px").style("line-height","1.5");
+    box.append("button").attr("class","lu-btn lu-btn--main").text(i===Q.length-1?"Vedi il punteggio":"Avanti →").on("click",function(){i++;i<Q.length?ask():end();}).node().focus();
+    R.scheduleHeight();
+  }
+  function end(){
+    var lv=score>=5?"Sei pronto per il polo sud.":(score>=3?"Ti manca ancora qualche dettaglio, ma l'equipaggio ti prende.":"Meglio restare ancora un po' sulla Terra.");
+    box.html("").attr("class","qz res");
+    box.append("div").attr("class","n").text("Il tuo punteggio");
+    box.append("b").text(score+" su "+Q.length);
+    box.append("p").text(lv).style("font-size","16px");
+    var row=box.append("div").attr("class","row");
+    row.append("button").attr("class","lu-btn").text("Riprova").on("click",function(){i=0;score=0;box.attr("class","qz");ask();});
+    row.append("button").attr("class","lu-btn lu-btn--main").text("Condividi").on("click",function(){
+      var t="Ho fatto "+score+" su "+Q.length+" al quiz di Radar QN «Sei pronto a vivere sulla Luna?»";
+      if(navigator.share){navigator.share({text:t}).catch(function(){});}
+      else if(navigator.clipboard){navigator.clipboard.writeText(t).then(function(){d3.select(".lu-live").text("Copiato");}); }
+    });
+    box.append("div").attr("class","lu-live").attr("role","status");
+    R.scheduleHeight();
+  }
+  ask();
+})();
+</script></body></html>

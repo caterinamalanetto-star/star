@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>La Nasa chiede 5,6 miliardi in meno per il 2027 – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/luna.css">
+<style></style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">La Nasa chiede 5,6 miliardi in meno per il 2027</h1>
+    <p class="r-sub">Bilancio della Nasa, miliardi di dollari. Il dato 2027 è una richiesta, non ancora un bilancio approvato</p>
+  </header>
+
+  <div class="r-big"><span class="r-big__num" id="bn"></span><span class="r-big__label" id="bl"></span></div>
+  <figure class="r-chart" id="ch"><p class="r-chart__head">Fondi della Nasa per anno</p><p class="r-chart__sub">Miliardi di dollari</p></figure>
+  <div class="r-key"><span><i class="sw" style="background:var(--grey-3)"></i>Bilancio</span><span><i class="sw sw--hatch" style="border-color:var(--red)"></i>Richiesta per il 2027</span></div>
+  <p class="r-note">Nella richiesta per il 2027, 8,5 miliardi sono destinati ad Artemis. Per le attività robotiche della base lunare c'è un nuovo stanziamento di 175 milioni. Sls e Orion sarebbero sostituiti da sistemi commerciali.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Nasa, richiesta di bilancio per l'anno fiscale 2027</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var R=Radar,fmt=R.fmt;
+  R.loadCSV("../data/bilancio-nasa.csv").then(function(rows){
+    var d=rows.map(function(r){return{y:r.anno,v:R.num(r.miliardi_dollari),t:r.tipo};});
+    var last=d[2],prev=d[1],diff=last.v-prev.v,pc=diff/prev.v*100;
+    d3.select("#bn").text("−"+fmt(Math.abs(diff),1)+" mld");
+    d3.select("#bl").text("la richiesta 2027 rispetto al 2026: "+fmt(Math.abs(pc),0)+"% in meno ("+fmt(last.v,1)+" contro "+fmt(prev.v,1)+")");
+    var tip=R.tooltip("#ch");R.dismissOutside(document.querySelector("#ch"),tip.hide);
+    R.responsive("#ch",function(W,ph){
+      var H=250,m={t:26,r:8,b:40,l:8},w=W-m.l-m.r,h=H-m.t-m.b;
+      d3.select("#ch").select("svg").remove();
+      var svg=d3.select("#ch").insert("svg",".r-tip").attr("width",W).attr("height",H).attr("role","img").attr("aria-label","Fondi Nasa: "+d.map(function(x){return x.y+" "+fmt(x.v,1)+" miliardi";}).join(", ")+". Il 2027 è una richiesta.");
+      svg.append("title").text("Bilancio Nasa 2025-2027, miliardi di dollari");
+      svg.append("defs").html('<pattern id="ha" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" style="fill:var(--bg)"/><rect width="2.4" height="6" style="fill:var(--red)"/></pattern>');
+      var g=svg.append("g").attr("transform","translate("+m.l+","+m.t+")");
+      var x=d3.scaleBand().domain(d.map(function(q){return q.y;})).range([0,w]).padding(0.35),y=d3.scaleLinear().domain([0,26]).range([h,0]);
+      var bars=g.selectAll("path").data(d).join("path").attr("class","mark").style("fill",function(q){return q.t==="richiesta"?"url(#ha)":"var(--grey-3)";}).style("stroke",function(q){return q.t==="richiesta"?"var(--red)":"none";}).style("stroke-width",1.5);
+      R.enter(bars,ph,function(s){s.attr("d",function(q){return R.barPathV(x(q.y),h,x.bandwidth(),0,2);});},function(s){s.attr("d",function(q){return R.barPathV(x(q.y),y(q.v),x.bandwidth(),h-y(q.v),2);});});
+      var lab=g.selectAll(".vl").data(d).join("text").attr("class","vl").attr("x",function(q){return x(q.y)+x.bandwidth()/2;}).attr("y",function(q){return y(q.v)-6;}).attr("text-anchor","middle").style("font-weight",700).style("font-size","15px").style("fill",function(q){return q.t==="richiesta"?"var(--red)":"var(--ink)";}).text(function(q){return fmt(q.v,1);});
+      g.selectAll(".xl").data(d).join("text").attr("class","tick-label").attr("x",function(q){return x(q.y)+x.bandwidth()/2;}).attr("y",h+18).attr("text-anchor","middle").text(function(q){return q.y;});
+      g.selectAll(".xs").data(d).join("text").attr("class","tick-label").attr("x",function(q){return x(q.y)+x.bandwidth()/2;}).attr("y",h+33).attr("text-anchor","middle").style("font-size","11px").text(function(q){return q.t==="richiesta"?"richiesta":"";});
+      g.selectAll(".hit").data(d).join("rect").attr("class","hit").attr("x",function(q){return x(q.y);}).attr("y",0).attr("width",x.bandwidth()).attr("height",h)
+        .on("pointerenter pointerdown",function(e,q){var p=d3.pointer(e,document.querySelector("#ch"));tip.show(R.tipHTML({title:q.y+(q.t==="richiesta"?" (richiesta)":""),value:fmt(q.v,1),unit:"miliardi di dollari",note:q.t==="richiesta"?"Una proposta: il Congresso deve ancora decidere.":null}),p[0],p[1]);}).on("pointerleave",tip.hide);
+    });
+  }).catch(function(e){R.fail(document.querySelector("#ch"),e);});
+})();
+</script></body></html>

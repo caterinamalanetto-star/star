@@ -1,0 +1,87 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Una notte lunare dura quasi quindici giorni – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/luna.css">
+<style></style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Una notte lunare dura quasi quindici giorni</h1>
+    <p class="r-sub">Trascina il cursore e guarda cosa succede senza Sole. Il reattore della Nasa deve resistere ad almeno 354 ore di buio</p>
+  </header>
+
+  <figure class="lu-stage">
+    <svg viewBox="0 0 600 300" role="img" aria-labelledby="t-n">
+      <title id="t-n">La superficie lunare con Sole, pannelli solari e un reattore, durante una notte di 354 ore</title>
+      <rect id="sky" class="s-sky" x="0" y="0" width="600" height="300"/>
+      <g id="stars" style="opacity:0"></g>
+      <circle id="sun" class="s-sun" cx="90" cy="120" r="26" style="fill:var(--grey-3)"/>
+      <path class="s-surface" d="M0 230 Q300 215 600 230 V300 H0 Z"/>
+      <!-- pannelli -->
+      <g transform="translate(120,0)">
+        <path class="s-line" d="M0 222 V196 M-26 196 H26"/>
+        <rect id="panel" class="s-blue-l" x="-34" y="170" width="68" height="26" rx="2"/>
+        <text x="0" y="256" text-anchor="middle" font-size="13" font-weight="600">Pannelli solari</text>
+        <text id="p-val" x="0" y="272" text-anchor="middle" class="q"></text>
+      </g>
+      <!-- reattore -->
+      <g transform="translate(430,0)">
+        <circle id="glow" cx="0" cy="190" r="48" style="fill:var(--red);opacity:0"/>
+        <rect class="s-body-l" x="-30" y="176" width="60" height="46" rx="4"/>
+        <circle class="s-ring" cx="0" cy="199" r="11"/>
+        <text x="0" y="256" text-anchor="middle" font-size="13" font-weight="600">Reattore (LR-1)</text>
+        <text id="r-val" x="0" y="272" text-anchor="middle" class="q"></text>
+      </g>
+      <text class="q" x="300" y="292" text-anchor="middle">Disegno illustrativo, non in scala</text>
+    </svg>
+  </figure>
+  <div style="margin-top:6px"><label for="rng" class="r-chart__head" style="display:block">Ore di buio trascorse</label>
+  <input id="rng" class="lu-range" type="range" min="0" max="354" step="1" value="0" aria-describedby="lbl">
+  <div id="lbl" class="r-chart__sub" aria-live="polite"></div></div>
+  <div class="lu-card"><h2 id="h"></h2><p id="p"></p></div>
+  <p class="r-note">Il reattore indicato è il requisito della Nasa per il progetto LR-1: 20 kilowatt elettrici, almeno cinque anni senza manutenzione, almeno 354 ore di buio, meno di 15 tonnellate. È una gara in corso: il reattore non esiste ancora.</p>
+
+  <footer class="r-foot">
+    <span>Fonte: Nasa, bozza del bando per il reattore lunare LR-1</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var R=Radar, fmt=R.fmt, MAX=354;
+  var st=d3.select("#stars");d3.range(34).forEach(function(i){st.append("circle").attr("class","s-star").attr("cx",(i*97%580)+10).attr("cy",(i*53%150)+8).attr("r",i%5===0?1.8:1);});
+  var rng=document.getElementById("rng"), sun=d3.select("#sun"), sky=d3.select("#sky");
+  function upd(){
+    var h=+rng.value, d=h/24;
+    // Sole: tramonta nelle prime ore, risorge alla fine (disegno illustrativo)
+    var k = h<24 ? h/24 : (h>MAX-24 ? (MAX-h)/24 : 1);
+    sun.attr("cy",120+k*150).style("opacity",1-Math.min(1,k*1.15));
+    d3.select("#stars").style("opacity",Math.min(1,k));
+    var night = k>0.5;
+    d3.select("#panel").style("fill",night?"var(--grey-5)":"var(--blue-5)").style("stroke",night?"var(--grey-3)":"var(--blue)");
+    d3.select("#p-val").text(night?"spenti":"al lavoro");
+    d3.select("#r-val").text("20 kWe, sempre acceso");
+    d3.select("#glow").style("opacity",night?0.22:0.08);
+    d3.select("#lbl").text("Ora "+fmt(h)+" di "+MAX+" · circa "+fmt(d,1)+" giorni di buio");
+    var H,P;
+    if(h<=0){H="Il Sole sta per tramontare";P="Sulla Luna giorno e notte durano ciascuno circa due settimane. Per ora i pannelli lavorano.";}
+    else if(h<MAX-24&&h<24){H="Cala il buio";P="I pannelli solari smettono di produrre. Da qui alla prossima alba bisogna contare su un'altra fonte di energia.";}
+    else if(h<MAX-24){H="Giorno "+fmt(Math.floor(d)+1)+" di notte";P="Il reattore continua a dare energia. La Nasa chiede che regga almeno 354 ore di buio, cioè circa 15 giorni.";}
+    else if(h<MAX){H="Sta per tornare la luce";P="La notte è quasi finita, il reattore però deve funzionare per anni, non solo per una notte.";}
+    else {H="Alba: 354 ore dopo";P="È la durata minima di buio che il reattore deve affrontare. Poi il ciclo ricomincia.";}
+    d3.select("#h").text(H); d3.select("#p").text(P); rng.setAttribute("aria-valuetext",fmt(h)+" ore, "+fmt(d,1)+" giorni"); R.scheduleHeight();
+  }
+  rng.addEventListener("input",upd); upd();
+})();
+</script></body></html>

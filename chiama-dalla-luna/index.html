@@ -1,0 +1,75 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Si può già telefonare dalla Luna? – Radar QN</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Libre+Franklin:wght@400;500;600;700&family=Newsreader:opsz,wght@6..72,400;6..72,700&display=swap">
+<link rel="stylesheet" href="../assets/radar.css">
+<link rel="stylesheet" href="../assets/luna.css">
+<style>
+.ph{width:180px;margin:0 auto;border:2px solid var(--ink-2);border-radius:26px;padding:18px 14px 16px;text-align:center;background:var(--bg)}
+.ph b{display:block;font-size:20px;margin-bottom:4px}.ph small{display:block;color:var(--ink-2);min-height:3.2em;font-size:12px;line-height:1.35}
+.ph .call{margin-top:12px;width:100%;background:#2e9e5b;border-color:#2e9e5b;color:#fff}
+.ph .call:hover:not([disabled]){background:#1f7a43;border-color:#1f7a43}</style>
+<script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
+<script src="../assets/radar.js"></script>
+</head>
+<body>
+<main class="radar">
+  <header>
+    <h1 class="r-title">Si può già telefonare dalla Luna?</h1>
+    <p class="r-sub">Premi il tasto verde. Poi guarda i cinque satelliti che l'Europa vuole mettere in orbita attorno alla Luna</p>
+  </header>
+
+  <div class="ph" aria-live="polite"><b id="who">Casa</b><small id="st">Rete Nokia sulla Luna, missione IM-2</small><button class="lu-btn call" id="call">Chiama ☎</button></div>
+  <div class="lu-card"><h2 id="h">Che cosa è successo davvero</h2><p id="p">La rete Nokia si è accesa sulla Luna e ha trasmesso dati. La prima chiamata, però, non è stata fatta: dopo l'atterraggio la missione ha avuto problemi di alimentazione.</p></div>
+  <figure class="lu-stage">
+    <p class="r-chart__head">Moonlight: la rete di satelliti dell'Esa</p>
+    <p class="r-chart__sub">Tocca un satellite. Disegno illustrativo: orbite e distanze non sono in scala</p>
+    <svg viewBox="0 0 600 300" role="img" aria-labelledby="t-m"><title id="t-m">La Luna con cinque satelliti Moonlight attorno: uno per le comunicazioni e quattro per la posizione</title>
+      <rect class="s-sky" width="600" height="300"/><g id="stars"></g>
+      <ellipse cx="300" cy="150" rx="150" ry="52" fill="none" class="s-line" style="stroke-dasharray:3 4"/>
+      <ellipse cx="300" cy="150" rx="105" ry="105" fill="none" class="s-line" style="stroke-dasharray:3 4;opacity:.5"/>
+      <circle class="s-surface" cx="300" cy="150" r="46"/>
+      <g id="sats"></g>
+      <text class="q" x="300" y="292" text-anchor="middle">Un satellite per le comunicazioni, quattro per la posizione</text>
+    </svg>
+    <p class="r-note" id="sn">Precisione di posizione fino a 3 metri. Per ora non c'è una data di inizio del servizio.</p>
+  </figure>
+
+  <footer class="r-foot">
+    <span>Fonte: Nokia e Intuitive Machines (IM-2); Esa, programma Moonlight</span>
+    <span>Elaborazione Radar – QN</span>
+  </footer>
+</main>
+
+<script>
+(function(){
+  var R=Radar; var st=d3.select("#stars");d3.range(34).forEach(function(i){st.append("circle").attr("class","s-star").attr("cx",(i*97%580)+10).attr("cy",(i*53%150)+8).attr("r",i%5===0?1.8:1);});
+  var b=d3.select("#call");
+  b.on("click",function(){
+    var s=d3.select("#st"); b.property("disabled",true); s.text("Chiamata in corso…"); d3.select("#who").text("Chiamo casa…");
+    setTimeout(function(){ d3.select("#who").text("Nessuna chiamata"); s.text("La prima chiamata non è stata fatta (problemi di alimentazione dopo l'atterraggio)."); b.property("disabled",false).text("Riprova ☎"); R.scheduleHeight(); }, R.reduced?0:1600);
+  });
+  var sats=[{n:"Comunicazioni",a:-20,r:150,t:"Il satellite per le comunicazioni fa da ponte tra la Luna e la Terra.",c:"s-red"},
+    {n:"Posizione 1",a:60,r:105,t:"Fa parte dei quattro satelliti che indicano a un veicolo dove si trova.",c:"s-blue"},
+    {n:"Posizione 2",a:140,r:105,t:"Fa parte dei quattro satelliti che indicano a un veicolo dove si trova.",c:"s-blue"},
+    {n:"Posizione 3",a:220,r:105,t:"Fa parte dei quattro satelliti che indicano a un veicolo dove si trova.",c:"s-blue"},
+    {n:"Posizione 4",a:300,r:105,t:"Fa parte dei quattro satelliti che indicano a un veicolo dove si trova.",c:"s-blue"}];
+  var g=d3.select("#sats");
+  sats.forEach(function(s,i){
+    var rad=s.a*Math.PI/180, x=300+s.r*Math.cos(rad)*(i? 1:1), y=150+(i?s.r:52)*Math.sin(rad);
+    var n=g.append("g").attr("transform","translate("+x+","+y+")").attr("tabindex",0).attr("role","button").attr("aria-label",s.n).style("cursor","pointer");
+    n.append("rect").attr("class",s.c).attr("x",-7).attr("y",-5).attr("width",14).attr("height",10);
+    n.append("rect").attr("class",s.c).attr("x",-22).attr("y",-2).attr("width",12).attr("height",4);
+    n.append("rect").attr("class",s.c).attr("x",10).attr("y",-2).attr("width",12).attr("height",4);
+    n.append("circle").attr("r",24).style("fill","transparent");
+    n.append("text").attr("y",24).attr("text-anchor","middle").attr("font-size",11).attr("font-weight",600).text(s.n);
+    function pick(){ d3.select("#sn").text(s.n+": "+s.t+" Precisione fino a 3 metri; nessuna data di inizio del servizio."); }
+    n.on("click",pick).on("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();pick();}});
+  });
+})();
+</script></body></html>

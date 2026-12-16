@@ -1,0 +1,46 @@
+/* Radar – contenuti interattivi sulla Luna: componenti condivisi (usa solo variabili di radar.css) */
+.lu-stage { margin: 22px 0 0; }
+.lu-stage svg { display: block; width: 100%; height: auto; overflow: hidden; }
+.lu-stage text { font-family: var(--sans); fill: var(--ink); }
+.lu-stage .q { fill: var(--ink-2); font-size: 12px; }
+.s-sky { fill: var(--bg); }
+.s-star { fill: var(--ink-2); opacity: .55; }
+.s-surface { fill: var(--grey-5); stroke: var(--grey-3); stroke-width: 1; }
+.s-crater { fill: var(--grey-4); }
+.s-line { fill: none; stroke: var(--ink-2); stroke-width: 1.2; }
+.s-body { fill: var(--grey-2); }
+.s-body-l { fill: var(--grey-4); stroke: var(--grey-2); stroke-width: 1; }
+.s-blue { fill: var(--blue); }
+.s-blue-l { fill: var(--blue-5); stroke: var(--blue); stroke-width: 1.5; }
+.s-ring { fill: var(--bg); stroke: var(--blue); stroke-width: 2.5; }
+.s-red { fill: var(--red); }
+.s-hatch { fill: url(#hatch); stroke: var(--blue); stroke-width: 1.5; }
+.s-ink { fill: var(--ink); }
+.s-sun { fill: var(--grey-3); }
+
+.lu-ctrl { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 14px 0 0; }
+.lu-btn { font: 600 14px/1 var(--sans); color: var(--ink); background: var(--bg); border: 1px solid var(--ink-2); border-radius: 999px; padding: 11px 16px; min-height: 44px; min-width: 44px; cursor: pointer; }
+.lu-btn:hover:not([disabled]) { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lu-btn[disabled] { opacity: .35; cursor: default; }
+.lu-btn:focus-visible, .lu-dot:focus-visible, .lu-chip:focus-visible, .lu-range:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.lu-btn--main { background: var(--blue); border-color: var(--blue); color: #fff; }
+.lu-btn--main:hover:not([disabled]) { background: var(--blue-1); border-color: var(--blue-1); color: #fff; }
+.lu-dots { display: flex; gap: 8px; }
+.lu-dot { width: 14px; height: 14px; border-radius: 50%; border: 2px solid var(--ink-2); background: none; padding: 0; cursor: pointer; }
+.lu-dot[aria-current="step"] { background: var(--blue); border-color: var(--blue); }
+.lu-card { border-top: 2px solid var(--ink); margin: 16px 0 0; padding: 10px 0 0; min-height: 5.6em; }
+.lu-card h2 { font: 700 18px/1.2 var(--sans); margin: 0 0 4px; }
+.lu-card p { font-size: 14px; line-height: 1.5; margin: 0 0 4px; color: var(--ink); }
+.lu-nums { display: flex; gap: 6px 22px; flex-wrap: wrap; margin: 10px 0 0; }
+.lu-nums div { min-width: 90px; }
+.lu-nums b { display: block; font-size: 26px; line-height: 1.1; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+.lu-nums span { font-size: 12px; color: var(--ink-2); }
+.lu-chips { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0 0; }
+.lu-chip { font: 500 13px/1.2 var(--sans); color: var(--ink); background: none; border: 1px solid var(--ink-2); border-radius: 999px; padding: 10px 14px; min-height: 44px; cursor: pointer; display: inline-flex; align-items: center; gap: 8px; }
+.lu-chip[aria-pressed="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.lu-chip i { width: 12px; height: 12px; border-radius: 50%; display: inline-block; flex: none; }
+.lu-range { width: 100%; accent-color: var(--blue); height: 36px; }
+.lu-live { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+.lu-pop { transition: opacity .6s ease, transform .9s cubic-bezier(.2,.7,.2,1); opacity: 0; }
+.lu-pop.on { opacity: 1; transform: none !important; }
+@media (prefers-reduced-motion: reduce) { .lu-pop { transition: none; } }
